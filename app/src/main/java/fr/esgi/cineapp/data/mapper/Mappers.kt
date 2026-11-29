@@ -7,6 +7,8 @@ import fr.esgi.cineapp.model.Genre
 import fr.esgi.cineapp.model.Movie
 import fr.esgi.cineapp.model.Video
 
+
+
 private const val SITE_YOUTUBE = "YouTube"
 private const val TYPE_TRAILER = "Trailer"
 fun MovieDto.toDomain(): Movie = Movie(
@@ -21,6 +23,7 @@ fun MovieDto.toDomain(): Movie = Movie(
     runtime = runtime,
     originalLanguage = originalLanguage,
     genres = genres.map { it.toDomain() },
+    genreIds = genreIds,
     videos = videos?.results.orEmpty()
         .filter { it.key.isNotBlank() }
         .map { it.toDomain() }

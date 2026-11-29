@@ -1,5 +1,6 @@
 package fr.esgi.cineapp.data.repository
 
+import kotlinx.coroutines.CancellationException
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -59,7 +60,9 @@ class MovieRepositoryImpl(
     override suspend fun getMovieDetails(movieId: Int): Result<Movie> {
         return try {
             Result.success(apiService.getMovieDetails(movieId).toDomain())
-        } catch (e: Throwable) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             Result.failure(AppException(e.toAppError(), e))
         }
     }
@@ -67,7 +70,9 @@ class MovieRepositoryImpl(
     override suspend fun getMovieGenres(): Result<List<Genre>> {
         return try {
             Result.success(apiService.getMovieGenres().genres.map { it.toDomain() })
-        } catch (e: Throwable) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             Result.failure(AppException(e.toAppError(), e))
         }
     }

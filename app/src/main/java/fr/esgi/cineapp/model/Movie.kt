@@ -15,6 +15,7 @@ data class Movie(
     val runtime: Int? = null,
     val originalLanguage: String? = null,
     val genres: List<Genre> = emptyList(),
+    val genreIds: List<Int> = emptyList(),
     val videos: List<Video> = emptyList()
 )
 

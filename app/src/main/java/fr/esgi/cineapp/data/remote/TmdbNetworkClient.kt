@@ -1,9 +1,7 @@
 package fr.esgi.cineapp.data.remote
 
-import android.content.Context
 import fr.esgi.cineapp.BuildConfig
 import fr.esgi.cineapp.data.remote.interceptor.LanguageInterceptor
-import fr.esgi.cineapp.data.remote.interceptor.RetryInterceptor
 import fr.esgi.cineapp.data.remote.interceptor.TmdbAuthInterceptor
 import kotlinx.serialization.json.Json
 import okhttp3.Cache
@@ -37,9 +35,8 @@ object TmdbNetworkClient {
             .writeTimeout(20, TimeUnit.SECONDS)
             .callTimeout(30, TimeUnit.SECONDS)
             .cache(Cache(cacheDir, 10L * 1024 * 1024))
-            .addInterceptor(TmdbAuthInterceptor(BuildConfig.TMDB_ACCESS_TOKEN))
-            .addInterceptor(LanguageInterceptor())
             .addInterceptor(TmdbAuthInterceptor(token))
+            .addInterceptor(LanguageInterceptor())
 
         if (BuildConfig.DEBUG) {
             val loggingInterceptor = HttpLoggingInterceptor().apply {
@@ -52,10 +49,14 @@ object TmdbNetworkClient {
         return builder.build()
     }
 
-    fun createApiService(okHttpClient: OkHttpClient, baseUrl: String = BASE_URL): TmdbApiService {
+    fun createApiService(
+        okHttpClient: OkHttpClient,
+        baseUrl: String = BASE_URL
+    ): TmdbApiService {
         val mediaType = "application/json".toMediaType()
+
         val retrofit = Retrofit.Builder()
-            .baseUrl(BASE_URL)
+            .baseUrl(baseUrl)
             .client(okHttpClient)
             .addConverterFactory(json.asConverterFactory(mediaType))
             .build()

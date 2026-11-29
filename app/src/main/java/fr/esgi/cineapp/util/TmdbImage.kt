@@ -1,4 +1,4 @@
-package fr.esgi.cineapp.ui.util
+package fr.esgi.cineapp.util
 
 object TmdbImage {
     private const val BASE_IMAGE_URL = "https://image.tmdb.org/t/p/"
