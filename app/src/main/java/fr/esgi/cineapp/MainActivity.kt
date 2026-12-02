@@ -1,7 +1,11 @@
+
 package fr.esgi.cineapp
 
+
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,16 +16,20 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import fr.esgi.cineapp.ui.screens.categories.CategoriesScreen
+import fr.esgi.cineapp.ui.screens.categories.GenreMoviesScreen
 import fr.esgi.cineapp.ui.screens.home.HomeScreen
 import fr.esgi.cineapp.ui.screens.search.SearchScreen
 import fr.esgi.cineapp.ui.theme.CineAppTheme
 import fr.esgi.cineapp.ui.theme.CineBackground
+import fr.esgi.cineapp.viewmodel.CategoriesViewModel
 import fr.esgi.cineapp.viewmodel.HomeViewModel
 import fr.esgi.cineapp.viewmodel.SearchViewModel
+import fr.esgi.cineapp.viewmodel.factory.CategoriesViewModelFactory
 import fr.esgi.cineapp.viewmodel.factory.HomeViewModelFactory
 import fr.esgi.cineapp.viewmodel.factory.SearchViewModelFactory
 
@@ -49,8 +57,27 @@ class MainActivity : ComponentActivity() {
                     )
                 )
 
+                val categoriesViewModel: CategoriesViewModel = viewModel(
+                    factory = CategoriesViewModelFactory(
+                        appContainer.movieRepository
+                    )
+                )
+
                 var selectedTab by rememberSaveable {
                     mutableIntStateOf(0)
+                }
+
+                var selectedGenreId by rememberSaveable {
+                    mutableIntStateOf(-1)
+                }
+
+                var selectedGenreName by rememberSaveable {
+                    mutableStateOf("")
+                }
+
+                BackHandler(enabled = selectedGenreId != -1) {
+                    selectedGenreId = -1
+                    selectedGenreName = ""
                 }
 
                 Scaffold(
@@ -62,24 +89,32 @@ class MainActivity : ComponentActivity() {
                         ) {
                             NavigationBarItem(
                                 selected = selectedTab == 0,
-                                onClick = { selectedTab = 0 },
-                                icon = {
-                                    Text("⌂")
+                                onClick = {
+                                    selectedTab = 0
+                                    selectedGenreId = -1
                                 },
-                                label = {
-                                    Text("Accueil")
-                                }
+                                icon = { Text("⌂") },
+                                label = { Text("Accueil") }
                             )
 
                             NavigationBarItem(
                                 selected = selectedTab == 1,
-                                onClick = { selectedTab = 1 },
-                                icon = {
-                                    Text("⌕")
+                                onClick = {
+                                    selectedTab = 1
+                                    selectedGenreId = -1
                                 },
-                                label = {
-                                    Text("Recherche")
-                                }
+                                icon = { Text("⌕") },
+                                label = { Text("Recherche") }
+                            )
+
+                            NavigationBarItem(
+                                selected = selectedTab == 2,
+                                onClick = {
+                                    selectedTab = 2
+                                    selectedGenreId = -1
+                                },
+                                icon = { Text("▦") },
+                                label = { Text("Catégories") }
                             )
                         }
                     }
@@ -99,6 +134,30 @@ class MainActivity : ComponentActivity() {
                                 .fillMaxSize()
                                 .padding(innerPadding)
                         )
+
+                        2 -> {
+                            if (selectedGenreId == -1) {
+                                CategoriesScreen(
+                                    viewModel = categoriesViewModel,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(innerPadding),
+                                    onGenreClick = { id, name ->
+                                        selectedGenreId = id
+                                        selectedGenreName = name
+                                    }
+                                )
+                            } else {
+                                GenreMoviesScreen(
+                                    genreId = selectedGenreId,
+                                    genreName = selectedGenreName,
+                                    viewModel = categoriesViewModel,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(innerPadding)
+                                )
+                            }
+                        }
                     }
                 }
             }

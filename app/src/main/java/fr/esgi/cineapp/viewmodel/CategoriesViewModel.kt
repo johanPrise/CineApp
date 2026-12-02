@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import androidx.paging.PagingData
+import fr.esgi.cineapp.model.Movie
+import kotlinx.coroutines.flow.Flow
 
 class CategoriesViewModel(
     private val repository: MovieRepository
@@ -26,6 +29,8 @@ class CategoriesViewModel(
         loadGenres()
     }
 
+
+
     fun loadGenres() {
         viewModelScope.launch {
             _isLoading.value = true
@@ -41,5 +46,9 @@ class CategoriesViewModel(
 
             _isLoading.value = false
         }
+    }
+
+    fun getMoviesByGenre(genreId: Int): Flow<PagingData<Movie>> {
+        return repository.getMoviesByGenre(genreId)
     }
 }

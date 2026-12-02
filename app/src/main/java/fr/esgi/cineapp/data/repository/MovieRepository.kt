@@ -12,6 +12,10 @@ interface MovieRepository {
     fun getNowPlayingMovies(): Flow<PagingData<Movie>>
     fun searchMovies(query: String): Flow<PagingData<Movie>>
 
+
+    fun getMoviesByGenre(genreId: Int): Flow<PagingData<Movie>>
+
+
     suspend fun getMovieDetails(movieId: Int): Result<Movie>
     suspend fun getMovieGenres(): Result<List<Genre>>
 }

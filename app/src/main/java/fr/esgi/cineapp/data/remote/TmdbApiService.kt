@@ -52,4 +52,13 @@ interface TmdbApiService {
 
     @GET("genre/movie/list")
     suspend fun getMovieGenres(): GenreListResponseDto
+
+
+    @GET("discover/movie")
+    suspend fun discoverMovies(
+        @Query("with_genres") genreId: Int,
+        @Query("page") page: Int = 1,
+        @Query("region") region: String = DEFAULT_REGION
+    ): PagedResponseDto<MovieDto>
+
 }

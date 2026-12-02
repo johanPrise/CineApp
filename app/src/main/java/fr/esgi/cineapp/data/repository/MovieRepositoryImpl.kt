@@ -45,6 +45,21 @@ class MovieRepositoryImpl(
         createPager { page -> apiService.getPopularMovies(page) }
             .map { pagingData -> pagingData.map { it.toDomain() } }
 
+
+
+    override fun getMoviesByGenre(
+        genreId: Int
+    ): Flow<PagingData<Movie>> =
+        createPager { page ->
+            apiService.discoverMovies(
+                genreId = genreId,
+                page = page
+            )
+        }.map { pagingData ->
+            pagingData.map { it.toDomain() }
+        }
+
+
     override fun getTopRatedMovies(): Flow<PagingData<Movie>> =
         createPager { page -> apiService.getTopRatedMovies(page) }
             .map { pagingData -> pagingData.map { it.toDomain() } }
