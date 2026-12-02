@@ -1,0 +1,22 @@
+package fr.esgi.cineapp.di
+
+import android.content.Context
+import fr.esgi.cineapp.data.remote.TmdbNetworkClient
+import fr.esgi.cineapp.data.repository.MovieRepository
+import fr.esgi.cineapp.data.repository.MovieRepositoryImpl
+import java.io.File
+
+class AppContainer(context: Context) {
+
+    private val cacheDir: File =
+        File(context.cacheDir, "tmdb_http_cache")
+
+    private val okHttpClient =
+        TmdbNetworkClient.createOkHttpClient(cacheDir)
+
+    private val apiService =
+        TmdbNetworkClient.createApiService(okHttpClient)
+
+    val movieRepository: MovieRepository =
+        MovieRepositoryImpl(apiService)
+}
