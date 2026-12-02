@@ -1,2 +1,203 @@
 package fr.esgi.cineapp.ui.screens.details
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.Button
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
+import coil.compose.AsyncImage
+import fr.esgi.cineapp.data.mapper.bestTrailer
+import fr.esgi.cineapp.ui.theme.CineBackground
+import fr.esgi.cineapp.ui.theme.CinePrimary
+import fr.esgi.cineapp.ui.theme.CineTextPrimary
+import fr.esgi.cineapp.ui.theme.CineTextSecondary
+import fr.esgi.cineapp.ui.theme.CineSurface
+import fr.esgi.cineapp.viewmodel.DetailsViewModel
+import fr.esgi.cineapp.util.TmdbImage
+
+@Composable
+fun DetailsScreen(
+    movieId: Int,
+    viewModel: DetailsViewModel,
+    modifier: Modifier = Modifier
+) {
+    val movie by viewModel.movie.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val error by viewModel.error.collectAsState()
+
+    LaunchedEffect(movieId) {
+        viewModel.loadMovieDetails(movieId)
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(CineBackground),
+        contentAlignment = Alignment.Center
+    ) {
+        when {
+            isLoading -> CircularProgressIndicator(color = CinePrimary)
+
+            error != null -> Text(
+                text = error ?: "Une erreur est survenue.",
+                color = Color.Red,
+                modifier = Modifier.padding(24.dp)
+            )
+
+            movie == null -> Text(
+                text = "Aucun film à afficher.",
+                color = CineTextSecondary
+            )
+
+            else -> {
+                val currentMovie = movie!!
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    val backdropUrl = TmdbImage.backdropUrl(
+                        currentMovie.backdropPath
+                    )
+
+                    if (backdropUrl != null) {
+                        AsyncImage(
+                            model = backdropUrl,
+                            contentDescription = "Image de ${currentMovie.title}",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(220.dp),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier.padding(16.dp)
+                    ) {
+                        Text(
+                            text = currentMovie.title,
+                            color = CineTextPrimary,
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            currentMovie.releaseDate?.take(4)?.let {
+                                Text(
+                                    text = it,
+                                    color = CineTextSecondary
+                                )
+                            }
+
+                            Text(
+                                text = "★ ${
+                                    String.format("%.1f", currentMovie.voteAverage)
+                                } / 10",
+                                color = CinePrimary,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            currentMovie.runtime?.let {
+                                Text(
+                                    text = "${it} min",
+                                    color = CineTextSecondary
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(20.dp))
+
+                        Text(
+                            text = "Synopsis",
+                            color = CineTextPrimary,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            text = currentMovie.overview.ifBlank {
+                                "Aucun synopsis disponible."
+                            },
+                            color = CineTextSecondary,
+                            lineHeight = 22.sp
+                        )
+
+                        Spacer(modifier = Modifier.height(20.dp))
+
+                        if (currentMovie.genres.isNotEmpty()) {
+                            Text(
+                                text = "Genres",
+                                color = CineTextPrimary,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            Text(
+                                text = currentMovie.genres.joinToString(" • ") {
+                                    it.name
+                                },
+                                color = CineTextSecondary
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        val trailer = currentMovie.videos.bestTrailer()
+
+                        if (trailer != null) {
+                            val context = LocalContext.current
+
+                            Button(
+                                onClick = {
+                                    val intent = Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse(trailer.youtubeUrl)
+                                    )
+                                    context.startActivity(intent)
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("▶  Voir la bande-annonce")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
