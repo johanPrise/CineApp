@@ -1,5 +1,6 @@
 package fr.esgi.cineapp.ui.navigation
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,16 +31,27 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import fr.esgi.cineapp.R
+import fr.esgi.cineapp.di.AppContainer
 import fr.esgi.cineapp.ui.auth.LoginScreen
 import fr.esgi.cineapp.ui.auth.RegisterScreen
-import fr.esgi.cineapp.ui.home.HomeScreen
 import fr.esgi.cineapp.ui.profile.ProfileScreen
+import fr.esgi.cineapp.ui.screens.home.HomeScreen
+import fr.esgi.cineapp.ui.screens.search.SearchScreen
+import fr.esgi.cineapp.ui.screens.categories.CategoriesScreen
+import fr.esgi.cineapp.ui.screens.categories.GenreMoviesScreen
+import fr.esgi.cineapp.ui.screens.details.DetailsScreen
+import fr.esgi.cineapp.viewmodel.factory.HomeViewModelFactory
+import fr.esgi.cineapp.viewmodel.factory.SearchViewModelFactory
+import fr.esgi.cineapp.viewmodel.factory.CategoriesViewModelFactory
+import fr.esgi.cineapp.viewmodel.factory.DetailsViewModelFactory
 
 object Graph {
     const val AUTH = "auth_graph"
@@ -55,6 +67,15 @@ object Routes {
     const val PROFILE = "profile"
     const val FAVORITES = "favorites"
     const val WATCHLIST = "watchlist"
+    const val WATCHED = "watched"
+
+    const val DETAILS = "details/{movieId}"
+    const val GENRE_MOVIES = "genre/{genreId}/{genreName}"
+
+    fun details(movieId: Int) = "details/$movieId"
+
+    fun genreMovies(genreId: Int, genreName: String) =
+        "genre/$genreId/${Uri.encode(genreName)}"
 }
 
 private sealed class BottomNavItem(
@@ -79,18 +100,25 @@ private val bottomRoutes = bottomNavItems.map { it.route }.toSet()
 
 @Composable
 fun AppNavigation(
-    viewModelFactory: ViewModelProvider.Factory,
+    appContainer: AppContainer,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
-    sessionViewModel: SessionViewModel = viewModel(factory = viewModelFactory)
+    sessionViewModel: SessionViewModel = viewModel(
+        factory = appContainer.viewModelFactory
+    )
 ) {
     val sessionState by sessionViewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(sessionState) {
-        val inMain = navController.currentDestination?.hierarchy?.any { it.route == Graph.MAIN } == true
+        val inMain = navController.currentDestination
+            ?.hierarchy
+            ?.any { it.route == Graph.MAIN } == true
+
         if (sessionState is SessionState.LoggedOut && inMain) {
             navController.navigate(Graph.AUTH) {
-                popUpTo(navController.graph.id) { inclusive = true }
+                popUpTo(navController.graph.id) {
+                    inclusive = true
+                }
             }
         }
     }
@@ -101,11 +129,17 @@ fun AppNavigation(
                 modifier = modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
         }
+
         else -> {
-            val startGraph = remember { if (sessionState is SessionState.LoggedIn) Graph.MAIN else Graph.AUTH }
+            val startGraph = remember {
+                if (sessionState is SessionState.LoggedIn) Graph.MAIN
+                else Graph.AUTH
+            }
 
             val navBackStackEntry by navController.currentBackStackEntryAsState()
             val currentRoute = navBackStackEntry?.destination?.route
@@ -114,7 +148,7 @@ fun AppNavigation(
                 modifier = modifier,
                 bottomBar = {
                     if (currentRoute in bottomRoutes) {
-                        CineBottomBar(navController = navController)
+                        CineBottomBar(navController)
                     }
                 }
             ) { innerPadding ->
@@ -136,10 +170,14 @@ fun AppNavigation(
                                 },
                                 onLoginSuccess = {
                                     navController.navigate(Graph.MAIN) {
-                                        popUpTo(Graph.AUTH) { inclusive = true }
+                                        popUpTo(Graph.AUTH) {
+                                            inclusive = true
+                                        }
                                     }
                                 },
-                                viewModel = viewModel(factory = viewModelFactory)
+                                viewModel = viewModel(
+                                    factory = appContainer.viewModelFactory
+                                )
                             )
                         }
 
@@ -150,10 +188,14 @@ fun AppNavigation(
                                 },
                                 onRegisterSuccess = {
                                     navController.navigate(Graph.MAIN) {
-                                        popUpTo(Graph.AUTH) { inclusive = true }
+                                        popUpTo(Graph.AUTH) {
+                                            inclusive = true
+                                        }
                                     }
                                 },
-                                viewModel = viewModel(factory = viewModelFactory)
+                                viewModel = viewModel(
+                                    factory = appContainer.viewModelFactory
+                                )
                             )
                         }
                     }
@@ -163,31 +205,139 @@ fun AppNavigation(
                         route = Graph.MAIN
                     ) {
                         composable(Routes.HOME) {
-                            HomeScreen()
+                            val homeViewModel: fr.esgi.cineapp.viewmodel.HomeViewModel =
+                                viewModel(
+                                    factory = HomeViewModelFactory(
+                                        appContainer.movieRepository
+                                    )
+                                )
+
+                            HomeScreen(
+                                viewModel = homeViewModel,
+                                onMovieClick = { movieId ->
+                                    navController.navigate(Routes.details(movieId))
+                                }
+                            )
                         }
 
                         composable(Routes.SEARCH) {
-                            PlaceholderScreen(text = stringResource(R.string.menu_search))
+                            val searchViewModel: fr.esgi.cineapp.viewmodel.SearchViewModel =
+                                viewModel(
+                                    factory = SearchViewModelFactory(
+                                        appContainer.movieRepository
+                                    )
+                                )
+
+                            SearchScreen(
+                                viewModel = searchViewModel,
+                                onMovieClick = { movieId ->
+                                    navController.navigate(Routes.details(movieId))
+                                }
+                            )
                         }
 
                         composable(Routes.CATEGORIES) {
-                            PlaceholderScreen(text = stringResource(R.string.menu_categories))
+                            val categoriesViewModel: fr.esgi.cineapp.viewmodel.CategoriesViewModel =
+                                viewModel(
+                                    factory = CategoriesViewModelFactory(
+                                        appContainer.movieRepository
+                                    )
+                                )
+
+                            CategoriesScreen(
+                                viewModel = categoriesViewModel,
+                                onGenreClick = { genreId, genreName ->
+                                    navController.navigate(
+                                        Routes.genreMovies(genreId, genreName)
+                                    )
+                                }
+                            )
+                        }
+
+                        composable(
+                            route = Routes.GENRE_MOVIES,
+                            arguments = listOf(
+                                navArgument("genreId") {
+                                    type = NavType.IntType
+                                },
+                                navArgument("genreName") {
+                                    type = NavType.StringType
+                                }
+                            )
+                        ) { backStackEntry ->
+                            val genreId = backStackEntry.arguments?.getInt("genreId") ?: 0
+                            val genreName = backStackEntry.arguments?.getString("genreName").orEmpty()
+
+                            val categoriesViewModel: fr.esgi.cineapp.viewmodel.CategoriesViewModel =
+                                viewModel(
+                                    factory = CategoriesViewModelFactory(
+                                        appContainer.movieRepository
+                                    )
+                                )
+
+                            GenreMoviesScreen(
+                                genreId = genreId,
+                                genreName = genreName,
+                                viewModel = categoriesViewModel,
+                                onMovieClick = { movieId ->
+                                    navController.navigate(Routes.details(movieId))
+                                }
+                            )
+                        }
+
+                        composable(
+                            route = Routes.DETAILS,
+                            arguments = listOf(
+                                navArgument("movieId") {
+                                    type = NavType.IntType
+                                }
+                            )
+                        ) { backStackEntry ->
+                            val movieId = backStackEntry.arguments?.getInt("movieId") ?: 0
+
+                            val detailsViewModel: fr.esgi.cineapp.viewmodel.DetailsViewModel =
+                                viewModel(
+                                    factory = DetailsViewModelFactory(
+                                        appContainer.movieRepository
+                                    )
+                                )
+
+                            DetailsScreen(
+                                movieId = movieId,
+                                viewModel = detailsViewModel
+                            )
                         }
 
                         composable(Routes.PROFILE) {
                             ProfileScreen(
-                                onNavigateToFavorites = { navController.navigate(Routes.FAVORITES) },
-                                onNavigateToWatchlist = { navController.navigate(Routes.WATCHLIST) },
-                                viewModel = viewModel(factory = viewModelFactory)
+                                onNavigateToFavorites = {
+                                    navController.navigate(Routes.FAVORITES)
+                                },
+                                onNavigateToWatchlist = {
+                                    navController.navigate(Routes.WATCHLIST)
+                                },
+                                viewModel = viewModel(
+                                    factory = appContainer.viewModelFactory
+                                )
                             )
                         }
 
                         composable(Routes.FAVORITES) {
-                            PlaceholderScreen(text = stringResource(R.string.profile_menu_favorites))
+                            PlaceholderScreen(
+                                text = stringResource(R.string.profile_menu_favorites)
+                            )
                         }
 
                         composable(Routes.WATCHLIST) {
-                            PlaceholderScreen(text = stringResource(R.string.profile_menu_watchlist))
+                            PlaceholderScreen(
+                                text = stringResource(R.string.profile_menu_watchlist)
+                            )
+                        }
+
+                        composable(Routes.WATCHED) {
+                            PlaceholderScreen(
+                                text = "Films vus"
+                            )
                         }
                     }
                 }
@@ -205,14 +355,26 @@ private fun CineBottomBar(navController: NavHostController) {
         containerColor = MaterialTheme.colorScheme.surface
     ) {
         bottomNavItems.forEach { item ->
-            val selected = currentDestination?.hierarchy?.any { it.route == item.route } == true
+            val selected = currentDestination
+                ?.hierarchy
+                ?.any { it.route == item.route } == true
+
             NavigationBarItem(
-                icon = { Icon(imageVector = item.icon, contentDescription = null) },
-                label = { Text(stringResource(item.titleRes)) },
+                icon = {
+                    Icon(
+                        imageVector = item.icon,
+                        contentDescription = null
+                    )
+                },
+                label = {
+                    Text(stringResource(item.titleRes))
+                },
                 selected = selected,
                 onClick = {
                     navController.navigate(item.route) {
-                        popUpTo(Routes.HOME) { saveState = true }
+                        popUpTo(Routes.HOME) {
+                            saveState = true
+                        }
                         launchSingleTop = true
                         restoreState = true
                     }
