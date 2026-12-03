@@ -107,6 +107,7 @@ fun CineTextField(
             errorContainerColor = MaterialTheme.colorScheme.surfaceVariant,
             focusedBorderColor = MaterialTheme.colorScheme.primary,
             unfocusedBorderColor = Color.Transparent,
+            disabledBorderColor = Color.Transparent,
             errorBorderColor = MaterialTheme.colorScheme.error
         ),
         modifier = modifier.fillMaxWidth()

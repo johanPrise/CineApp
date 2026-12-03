@@ -46,8 +46,8 @@ import fr.esgi.cineapp.ui.components.CinePrimaryButton
 fun ProfileScreen(
     onNavigateToFavorites: () -> Unit,
     onNavigateToWatchlist: () -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: ProfileViewModel = viewModel()
+    viewModel: ProfileViewModel,
+    modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val user = uiState.userProfile
@@ -126,6 +126,7 @@ fun ProfileScreen(
 
             OutlinedButton(
                 onClick = { /* TODO: Modifier mon profil */ },
+                enabled = false,
                 shape = MaterialTheme.shapes.medium
             ) {
                 Icon(
@@ -158,7 +159,8 @@ fun ProfileScreen(
             ProfileMenuItem(
                 icon = Icons.Outlined.Settings,
                 title = stringResource(R.string.profile_menu_settings),
-                onClick = { /* TODO: Paramètres */ }
+                onClick = { /* TODO: Paramètres */ },
+                enabled = false
             )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
@@ -166,7 +168,8 @@ fun ProfileScreen(
             ProfileMenuItem(
                 icon = Icons.Outlined.Info,
                 title = stringResource(R.string.profile_menu_about),
-                onClick = { /* TODO: À propos */ }
+                onClick = { /* TODO: À propos */ },
+                enabled = false
             )
 
             Spacer(modifier = Modifier.weight(1f))
@@ -186,31 +189,34 @@ private fun ProfileMenuItem(
     icon: ImageVector,
     title: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
+    val contentColor = if (enabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onBackground
+            tint = contentColor
         )
         Spacer(modifier = Modifier.width(16.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onBackground,
+            color = contentColor,
             modifier = Modifier.weight(1f)
         )
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
+            tint = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
         )
     }
 }
