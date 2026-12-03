@@ -7,14 +7,16 @@ import fr.esgi.cineapp.data.database.DatabaseProvider
 import fr.esgi.cineapp.data.remote.TmdbNetworkClient
 import fr.esgi.cineapp.data.repository.AuthRepository
 import fr.esgi.cineapp.data.repository.FirebaseAuthRepositoryImpl
+import fr.esgi.cineapp.data.repository.FirestoreSocialRepositoryImpl
 import fr.esgi.cineapp.data.repository.LocalMovieRepository
 import fr.esgi.cineapp.data.repository.MovieRepository
 import fr.esgi.cineapp.data.repository.MovieRepositoryImpl
+import fr.esgi.cineapp.data.repository.SocialRepository
 import java.io.File
 
 /**
  * Conteneur d'injection de dépendances applicatif.
- * Fournit les repositories Auth, TMDB/Films et Local/Room ainsi que la ViewModelFactory.
+ * Fournit les repositories Auth, Social, TMDB/Films et Local/Room ainsi que la ViewModelFactory.
  */
 class AppContainer(context: Context) {
 
@@ -25,6 +27,8 @@ class AppContainer(context: Context) {
     private val apiService = TmdbNetworkClient.createApiService(okHttpClient)
 
     private val authRepository: AuthRepository = FirebaseAuthRepositoryImpl()
+
+    val socialRepository: SocialRepository = FirestoreSocialRepositoryImpl()
 
     val movieRepository: MovieRepository = MovieRepositoryImpl(apiService)
 

@@ -2,28 +2,265 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId} (Firebase Auth UID)
+    // Fields:
+    //   - username: string (required, immutable, matches [a-z0-9_.]{3,20})
+    //   - avatarUrl: string | null (optional, max 500 chars, valid http/https URL if non-null)
+    //
+    // Collection: usernames
+    // Document ID: {username} (normalized lowercase username)
+    // Fields:
+    //   - uid: string (required, immutable, equals auth.uid)
+    //
+    // Subcollection: users/{userId}/following
+    // Document ID: {targetUserId}
+    // Fields:
+    //   - uid: string (required, immutable, equals targetUserId, <= 128 chars)
+    //   - createdAt: timestamp (required, immutable, == request.time)
+    //
+    // Subcollection: users/{userId}/followers
+    // Document ID: {followerUserId}
+    // Fields:
+    //   - uid: string (required, immutable, equals followerUserId, <= 128 chars)
+    //   - createdAt: timestamp (required, immutable, == request.time)
+    //
+    // Subcollection: users/{userId}/watched_movies
+    // Document ID: {movieId} (stringified TMDB movieId)
+    // Visibility: owner OR followers of {userId}
+    // Fields:
+    //   - userId: string (required, immutable, equals {userId})
+    //   - movieId: int (required, immutable, > 0)
+    //   - movieTitle: string (required, 1..200 chars)
+    //   - moviePosterPath: string | null (optional, <= 300 chars if non-null)
+    //   - userRating: number | null (optional, 0.5..5.0 if non-null)
+    //   - userReview: string | null (optional, <= 1000 chars if non-null)
+    //   - watchedAt: timestamp (required, == request.time on write)
+    //
+    // Collection: reviews
+    // Document ID: {userId}_{movieId} (enforces 1 review per user per movie)
+    // Fields:
+    //   - userId: string (required, immutable, equals auth.uid, <= 128 chars)
+    //   - username: string (required, matches users/{uid}.username)
+    //   - userAvatarUrl: string | null (optional, valid http/https URL <= 500 chars if non-null)
+    //   - movieId: int (required, immutable, > 0)
+    //   - movieTitle: string (required, 1..200 chars)
+    //   - moviePosterPath: string | null (optional, <= 300 chars if non-null)
+    //   - rating: number (required, 0.5 <= rating <= 5.0)
+    //   - comment: string | null (optional, <= 1000 chars if non-null)
+    //   - createdAt: timestamp (required, immutable, == request.time on create)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isFollowerOf(userId) {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/users/$(userId)/followers/$(request.auth.uid));
+    }
+
+    function isValidUrl(url) {
+      return url is string
+        && url.size() <= 500
+        && (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    function isValidNullableUrl(value) {
+      return value == null || isValidUrl(value);
+    }
+
+    function isValidNullableString(value, minLen, maxLen) {
+      return value == null
+        || (value is string && value.size() >= minLen && value.size() <= maxLen);
+    }
+
+    function isValidNullableRating(value) {
+      return value == null
+        || (value is number && value >= 0.5 && value <= 5.0);
+    }
+
+    function isValidFollowDoc(data, expectedUid) {
+      return data.keys().hasOnly(['uid', 'createdAt'])
+        && data.keys().hasAll(['uid', 'createdAt'])
+        && data.uid is string
+        && data.uid == expectedUid
+        && data.uid.size() > 0
+        && data.uid.size() <= 128
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    function isValidWatchedMovie(data, userId, docMovieId) {
+      return data.keys().hasOnly([
+          'userId',
+          'movieId',
+          'movieTitle',
+          'moviePosterPath',
+          'userRating',
+          'userReview',
+          'watchedAt'
+        ])
+        && data.keys().hasAll([
+          'userId',
+          'movieId',
+          'movieTitle',
+          'watchedAt'
+        ])
+        && data.userId is string
+        && data.userId == userId
+        && data.movieId is int
+        && data.movieId > 0
+        && docMovieId == string(data.movieId)
+        && data.movieTitle is string
+        && data.movieTitle.size() >= 1
+        && data.movieTitle.size() <= 200
+        && (!('moviePosterPath' in data) || isValidNullableString(data.moviePosterPath, 1, 300))
+        && (!('userRating' in data) || isValidNullableRating(data.userRating))
+        && (!('userReview' in data) || isValidNullableString(data.userReview, 1, 1000))
+        && data.watchedAt is timestamp
+        && data.watchedAt == request.time;
+    }
+
+    function isValidReview(data, reviewId) {
+      return data.keys().hasOnly([
+          'userId',
+          'username',
+          'userAvatarUrl',
+          'movieId',
+          'movieTitle',
+          'moviePosterPath',
+          'rating',
+          'comment',
+          'createdAt'
+        ])
+        && data.keys().hasAll([
+          'userId',
+          'username',
+          'movieId',
+          'movieTitle',
+          'rating',
+          'createdAt'
+        ])
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && data.userId.size() > 0
+        && data.userId.size() <= 128
+        && reviewId == request.auth.uid + '_' + string(data.movieId)
+        && data.username is string
+        && data.username.matches('[a-z0-9_.]{3,20}')
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && data.username == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username
+        && (!('userAvatarUrl' in data) || isValidNullableUrl(data.userAvatarUrl))
+        && data.movieId is int
+        && data.movieId > 0
+        && data.movieTitle is string
+        && data.movieTitle.size() >= 1
+        && data.movieTitle.size() <= 200
+        && (!('moviePosterPath' in data) || isValidNullableString(data.moviePosterPath, 1, 300))
+        && data.rating is number
+        && data.rating >= 0.5
+        && data.rating <= 5.0
+        && (!('comment' in data) || isValidNullableString(data.comment, 1, 1000))
+        && data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collections & Subcollections
+    // ===============================================================
+
     match /users/{userId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null
-        && request.auth.uid == userId
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId)
         && request.resource.data.keys().hasOnly(['username', 'avatarUrl'])
+        && request.resource.data.keys().hasAll(['username'])
         && request.resource.data.username is string
+        && request.resource.data.username.matches('[a-z0-9_.]{3,20}')
+        && (!('avatarUrl' in request.resource.data) || isValidNullableUrl(request.resource.data.avatarUrl))
         && existsAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username))
         && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == request.auth.uid;
-      allow update: if request.auth != null
-        && request.auth.uid == userId
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['avatarUrl']);
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['avatarUrl'])
+        && isValidNullableUrl(request.resource.data.avatarUrl);
       allow delete: if false;
+
+      match /following/{targetUserId} {
+        allow read: if isAuthenticated();
+        allow create: if isOwner(userId)
+          && userId != targetUserId
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && exists(/databases/$(database)/documents/users/$(targetUserId))
+          && isValidFollowDoc(request.resource.data, targetUserId)
+          && getAfter(/databases/$(database)/documents/users/$(targetUserId)/followers/$(userId)).data.uid == userId;
+        allow update: if false;
+        allow delete: if isOwner(userId)
+          && !existsAfter(/databases/$(database)/documents/users/$(targetUserId)/followers/$(userId));
+      }
+
+      match /followers/{followerUserId} {
+        allow read: if isAuthenticated();
+        allow create: if isOwner(followerUserId)
+          && userId != followerUserId
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && exists(/databases/$(database)/documents/users/$(followerUserId))
+          && isValidFollowDoc(request.resource.data, followerUserId)
+          && getAfter(/databases/$(database)/documents/users/$(followerUserId)/following/$(userId)).data.uid == userId;
+        allow update: if false;
+        allow delete: if isOwner(followerUserId)
+          && !existsAfter(/databases/$(database)/documents/users/$(followerUserId)/following/$(userId));
+      }
+
+      // Mur de films vus : visible uniquement par le propriétaire et ses abonnés (followers)
+      match /watched_movies/{movieId} {
+        allow read: if isOwner(userId) || isFollowerOf(userId);
+        allow create, update: if isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidWatchedMovie(request.resource.data, userId, movieId);
+        allow delete: if isOwner(userId);
+      }
     }
 
     match /usernames/{username} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated()
         && username.matches('[a-z0-9_.]{3,20}')
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid
         && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username == username;
       allow update, delete: if false;
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && isValidReview(request.resource.data, reviewId)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAuthenticated()
+        && resource.data.userId == request.auth.uid
+        && isValidReview(request.resource.data, reviewId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.movieId == resource.data.movieId
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAuthenticated()
+        && resource.data.userId == request.auth.uid;
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

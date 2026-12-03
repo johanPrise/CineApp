@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
@@ -25,6 +24,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
@@ -222,8 +222,9 @@ private fun SearchMovieItem(
 
             Spacer(Modifier.height(8.dp))
 
+            val locale = LocalConfiguration.current.locales[0]
             Text(
-                text = "★ ${String.format("%.1f", movie.voteAverage)}/10",
+                text = "★ ${String.format(locale, "%.1f", movie.voteAverage)}/10",
                 color = CinePrimary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold

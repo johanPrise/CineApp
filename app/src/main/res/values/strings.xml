@@ -4,18 +4,15 @@
     <!-- Content Descriptions -->
     <string name="cd_show_password">Afficher le mot de passe</string>
     <string name="cd_hide_password">Masquer le mot de passe</string>
-    <string name="cd_close_menu">Fermer le menu</string>
-    <string name="cd_open_menu">Ouvrir le menu</string>
 
     <!-- Validation & Error Strings -->
     <string name="error_field_required">Ce champ est obligatoire</string>
-    <string name="error_invalid_username_format">Format de pseudo invalide (3 à 20 caractères : a-z, 0-9, _ et .)</string>
+    <string name="error_invalid_username_format">Format de pseudo invalide (3 à 20 caractères : a–z, 0–9, _ et .)</string>
     <string name="error_invalid_email_format">Adresse e-mail invalide</string>
     <string name="error_password_too_short">Le mot de passe doit contenir au moins 6 caractères</string>
     <string name="error_passwords_do_not_match">Les mots de passe ne correspondent pas</string>
     <string name="error_username_taken">Ce pseudo est déjà pris</string>
     <string name="error_email_already_used">Cette adresse e-mail est déjà utilisée</string>
-    <string name="error_weak_password">Le mot de passe est trop faible</string>
     <string name="error_invalid_credentials">Identifiants incorrects</string>
     <string name="error_profile_missing">Profil introuvable</string>
     <string name="error_network">Erreur réseau, veuillez vérifier votre connexion</string>
@@ -34,7 +31,7 @@
 
     <string name="register_title">Créer un compte</string>
     <string name="register_username_label">Nom d\'utilisateur (pseudo)</string>
-    <string name="register_username_hint">3 à 20 caractères : a-z, 0-9, _ et . — enregistré en minuscules</string>
+    <string name="register_username_hint">3 à 20 caractères : a–z, 0–9, _ et . — enregistré en minuscules</string>
     <string name="register_email_label">Adresse email</string>
     <string name="register_password_label">Mot de passe</string>
     <string name="register_confirm_password_label">Confirmer le mot de passe</string>
@@ -43,8 +40,6 @@
 
     <!-- Profile Screen -->
     <string name="profile_edit_button">Modifier mon profil</string>
-    <string name="profile_menu_favorites">Mes favoris</string>
-    <string name="profile_menu_watchlist">Ma Watchlist</string>
     <string name="profile_menu_settings">Paramètres</string>
     <string name="profile_menu_about">À propos</string>
     <string name="profile_logout_button">Se déconnecter</string>

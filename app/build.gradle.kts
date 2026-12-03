@@ -10,14 +10,15 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.secrets)
     alias(libs.plugins.ksp)
-    alias(libs.plugins.google.services)
 }
 
 android {
     namespace = "fr.esgi.cineapp"
 
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {

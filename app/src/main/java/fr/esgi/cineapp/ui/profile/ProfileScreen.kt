@@ -36,7 +36,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.esgi.cineapp.R
 import fr.esgi.cineapp.ui.components.CinePrimaryButton
 
@@ -139,8 +138,7 @@ fun ProfileScreen(
             ProfileMenuItem(
                 icon = Icons.Outlined.Settings,
                 title = stringResource(R.string.profile_menu_settings),
-                onClick = { /* TODO: Paramètres */ },
-                enabled = false
+                onClick = { /* TODO: Paramètres */ }
             )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
@@ -148,8 +146,7 @@ fun ProfileScreen(
             ProfileMenuItem(
                 icon = Icons.Outlined.Info,
                 title = stringResource(R.string.profile_menu_about),
-                onClick = { /* TODO: À propos */ },
-                enabled = false
+                onClick = { /* TODO: À propos */ }
             )
 
             Spacer(modifier = Modifier.weight(1f))
@@ -169,15 +166,15 @@ private fun ProfileMenuItem(
     icon: ImageVector,
     title: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    modifier: Modifier = Modifier
 ) {
-    val contentColor = if (enabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+    // Désactivé tant que les écrans Paramètres / À propos ne sont pas implémentés
+    val contentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(enabled = false, onClick = onClick)
             .padding(vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -196,7 +193,7 @@ private fun ProfileMenuItem(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
         )
     }
 }

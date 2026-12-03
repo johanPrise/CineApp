@@ -4,7 +4,7 @@ agp = "9.5.3"
 
 # Android et Kotlin
 coreKtx = "1.19.1"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 activityCompose = "1.13.0"
 
 # Tests
@@ -13,14 +13,14 @@ junitVersion = "1.3.0"
 espressoCore = "3.7.0"
 
 # Jetpack Compose et Lifecycle
-composeBom = "2026.02.01"
+composeBom = "2026.12.00"
 lifecycleRuntimeKtx = "2.11.1"
-navigationCompose = "2.9.1"
+navigationCompose = "2.10.2"
 
 # Firebase
 googleServices = "4.6.0"
 firebaseBom = "35.2.0"
-coroutinesPlayServices = "1.8.0"
+coroutinesPlayServices = "1.11.0"
 
 # TMDB et réseau
 retrofit = "3.0.0"
@@ -33,7 +33,7 @@ paging = "3.5.3"
 
 # Room et KSP
 room = "2.8.5"
-ksp = "2.3.12"
+ksp = "2.3.15"
 
 # Secrets
 secretsPlugin = "2.0.1"
