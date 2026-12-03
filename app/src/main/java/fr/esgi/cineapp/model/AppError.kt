@@ -1,3 +1,4 @@
+
 package fr.esgi.cineapp.model
 
 sealed class AppError : Exception() {
