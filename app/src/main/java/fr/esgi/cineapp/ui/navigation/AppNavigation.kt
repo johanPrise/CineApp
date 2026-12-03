@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -25,21 +26,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import fr.esgi.cineapp.R
 import fr.esgi.cineapp.ui.auth.LoginScreen
 import fr.esgi.cineapp.ui.auth.RegisterScreen
-import fr.esgi.cineapp.ui.home.HomeScreen
 import fr.esgi.cineapp.ui.profile.ProfileScreen
+import fr.esgi.cineapp.ui.screens.categories.CategoriesScreen
+import fr.esgi.cineapp.ui.screens.categories.GenreMoviesScreen
+import fr.esgi.cineapp.ui.screens.details.DetailsScreen
+import fr.esgi.cineapp.ui.screens.home.HomeScreen
+import fr.esgi.cineapp.ui.screens.search.SearchScreen
 
 object Graph {
     const val AUTH = "auth_graph"
@@ -53,8 +61,8 @@ object Routes {
     const val SEARCH = "search"
     const val CATEGORIES = "categories"
     const val PROFILE = "profile"
-    const val FAVORITES = "favorites"
-    const val WATCHLIST = "watchlist"
+    const val GENRE = "genre"
+    const val DETAILS = "details"
 }
 
 private sealed class BottomNavItem(
@@ -104,12 +112,35 @@ fun AppNavigation(
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         }
+        is SessionState.Error -> {
+            Box(
+                modifier = modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                androidx.compose.foundation.layout.Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = stringResource(R.string.error_session_verification),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    Button(
+                        onClick = sessionViewModel::retry,
+                        modifier = Modifier.padding(top = 16.dp)
+                    ) {
+                        Text(stringResource(R.string.action_retry))
+                    }
+                    Button(onClick = sessionViewModel::logout) {
+                        Text(stringResource(R.string.profile_logout_button))
+                    }
+                }
+            }
+        }
         else -> {
             val startGraph = remember { if (sessionState is SessionState.LoggedIn) Graph.MAIN else Graph.AUTH }
 
             val navBackStackEntry by navController.currentBackStackEntryAsState()
             val currentRoute = navBackStackEntry?.destination?.route
-
             Scaffold(
                 modifier = modifier,
                 bottomBar = {
@@ -163,31 +194,68 @@ fun AppNavigation(
                         route = Graph.MAIN
                     ) {
                         composable(Routes.HOME) {
-                            HomeScreen()
+                            HomeScreen(
+                                viewModel = viewModel(factory = viewModelFactory),
+                                onMovieClick = { movieId ->
+                                    navController.navigate("${Routes.DETAILS}/$movieId")
+                                }
+                            )
                         }
 
                         composable(Routes.SEARCH) {
-                            PlaceholderScreen(text = stringResource(R.string.menu_search))
+                            SearchScreen(
+                                viewModel = viewModel(factory = viewModelFactory),
+                                onMovieClick = { movieId ->
+                                    navController.navigate("${Routes.DETAILS}/$movieId")
+                                }
+                            )
                         }
 
                         composable(Routes.CATEGORIES) {
-                            PlaceholderScreen(text = stringResource(R.string.menu_categories))
+                            CategoriesScreen(
+                                viewModel = viewModel(factory = viewModelFactory),
+                                onGenreClick = { genreId, genreName ->
+                                    navController.navigate("${Routes.GENRE}/$genreId/$genreName")
+                                }
+                            )
                         }
 
-                        composable(Routes.PROFILE) {
-                            ProfileScreen(
-                                onNavigateToFavorites = { navController.navigate(Routes.FAVORITES) },
-                                onNavigateToWatchlist = { navController.navigate(Routes.WATCHLIST) },
+                        composable(
+                            route = "${Routes.GENRE}/{genreId}/{genreName}",
+                            arguments = listOf(
+                                navArgument("genreId") { type = NavType.IntType },
+                                navArgument("genreName") { type = NavType.StringType }
+                            )
+                        ) { backStackEntry ->
+                            val genreId = backStackEntry.arguments?.getInt("genreId") ?: -1
+                            val genreName = backStackEntry.arguments?.getString("genreName").orEmpty()
+                            GenreMoviesScreen(
+                                genreId = genreId,
+                                genreName = genreName,
+                                viewModel = viewModel(factory = viewModelFactory),
+                                onMovieClick = { movieId ->
+                                    navController.navigate("${Routes.DETAILS}/$movieId")
+                                }
+                            )
+                        }
+
+                        composable(
+                            route = "${Routes.DETAILS}/{movieId}",
+                            arguments = listOf(
+                                navArgument("movieId") { type = NavType.IntType }
+                            )
+                        ) { backStackEntry ->
+                            val movieId = backStackEntry.arguments?.getInt("movieId") ?: -1
+                            DetailsScreen(
+                                movieId = movieId,
                                 viewModel = viewModel(factory = viewModelFactory)
                             )
                         }
 
-                        composable(Routes.FAVORITES) {
-                            PlaceholderScreen(text = stringResource(R.string.profile_menu_favorites))
-                        }
-
-                        composable(Routes.WATCHLIST) {
-                            PlaceholderScreen(text = stringResource(R.string.profile_menu_watchlist))
+                        composable(Routes.PROFILE) {
+                            ProfileScreen(
+                                viewModel = viewModel(factory = viewModelFactory)
+                            )
                         }
                     }
                 }
@@ -226,18 +294,5 @@ private fun CineBottomBar(navController: NavHostController) {
                 )
             )
         }
-    }
-}
-
-@Composable
-private fun PlaceholderScreen(text: String) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleLarge
-        )
     }
 }

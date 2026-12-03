@@ -24,12 +24,6 @@ interface TmdbApiService {
         @Query("region") region: String = DEFAULT_REGION
     ): PagedResponseDto<MovieDto>
 
-    @GET("movie/top_rated")
-    suspend fun getTopRatedMovies(
-        @Query("page") page: Int = 1,
-        @Query("region") region: String = DEFAULT_REGION
-    ): PagedResponseDto<MovieDto>
-
     @GET("movie/now_playing")
     suspend fun getNowPlayingMovies(
         @Query("page") page: Int = 1,

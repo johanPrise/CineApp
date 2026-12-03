@@ -15,9 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Settings
@@ -44,8 +42,6 @@ import fr.esgi.cineapp.ui.components.CinePrimaryButton
 
 @Composable
 fun ProfileScreen(
-    onNavigateToFavorites: () -> Unit,
-    onNavigateToWatchlist: () -> Unit,
     viewModel: ProfileViewModel,
     modifier: Modifier = Modifier
 ) {
@@ -139,22 +135,6 @@ fun ProfileScreen(
             }
 
             Spacer(modifier = Modifier.height(32.dp))
-
-            ProfileMenuItem(
-                icon = Icons.Outlined.FavoriteBorder,
-                title = stringResource(R.string.profile_menu_favorites),
-                onClick = onNavigateToFavorites
-            )
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-
-            ProfileMenuItem(
-                icon = Icons.Outlined.BookmarkBorder,
-                title = stringResource(R.string.profile_menu_watchlist),
-                onClick = onNavigateToWatchlist
-            )
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
 
             ProfileMenuItem(
                 icon = Icons.Outlined.Settings,

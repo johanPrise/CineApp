@@ -48,3 +48,4 @@ fun List<Video>.bestTrailer(): Video? {
     val trailers = filter { it.site.equals(SITE_YOUTUBE, ignoreCase = true) && it.type.equals(TYPE_TRAILER, ignoreCase = true) }
     return trailers.firstOrNull { it.official } ?: trailers.firstOrNull()
 }
+
