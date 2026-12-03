@@ -1,95 +1,133 @@
 package fr.esgi.cineapp.ui.auth
 
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import fr.esgi.cineapp.R
+import fr.esgi.cineapp.ui.components.CinePrimaryButton
+import fr.esgi.cineapp.ui.components.CineTextField
 
 @Composable
 fun RegisterScreen(
-    viewModel: AuthViewModel,
     onNavigateToLogin: () -> Unit,
     onRegisterSuccess: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: AuthViewModel
 ) {
-    var username by rememberSaveable { mutableStateOf("") }
-    var email by rememberSaveable { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
-    val uiState by viewModel.uiState.collectAsState()
-
-    LaunchedEffect(uiState) {
-        if (uiState is AuthUiState.Success) {
-            viewModel.resetState()
-            onRegisterSuccess()
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is AuthEvent.NavigateToHome -> onRegisterSuccess()
+            }
         }
     }
 
-    fun submit() = viewModel.register(username, email, password)
-
-    AuthScreenLayout(
-        subtitle = "Créez un compte pour commencer",
-        modifier = modifier
-    ) {
-        AuthTextField(
-            value = username,
-            onValueChange = { username = it },
-            label = "Nom d'utilisateur",
-            imeAction = ImeAction.Next
+    AuthFormLayout(modifier = modifier) {
+        AuthHeader(
+            title = stringResource(R.string.register_title)
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(32.dp))
 
-        AuthTextField(
-            value = email,
-            onValueChange = { email = it },
-            label = "Adresse email",
+        CineTextField(
+            value = state.username,
+            onValueChange = { viewModel.onUsernameChanged(it) },
+            placeholder = stringResource(R.string.register_username_label),
+            leadingIcon = Icons.Outlined.Person,
+            errorRes = state.usernameError,
+            hint = stringResource(R.string.register_username_hint),
             imeAction = ImeAction.Next,
-            keyboardType = KeyboardType.Email
+            enabled = !state.isLoading
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        AuthTextField(
-            value = password,
-            onValueChange = { password = it },
-            label = "Mot de passe",
-            imeAction = ImeAction.Done,
-            isPassword = true,
-            onDone = { submit() }
+        CineTextField(
+            value = state.email,
+            onValueChange = { viewModel.onEmailChanged(it) },
+            placeholder = stringResource(R.string.register_email_label),
+            leadingIcon = Icons.Outlined.Email,
+            errorRes = state.emailError,
+            keyboardType = KeyboardType.Email,
+            imeAction = ImeAction.Next,
+            enabled = !state.isLoading
         )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        CineTextField(
+            value = state.password,
+            onValueChange = { viewModel.onPasswordChanged(it) },
+            placeholder = stringResource(R.string.register_password_label),
+            leadingIcon = Icons.Outlined.Lock,
+            isPassword = true,
+            errorRes = state.passwordError,
+            imeAction = ImeAction.Next,
+            enabled = !state.isLoading
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        CineTextField(
+            value = state.confirmPassword,
+            onValueChange = { viewModel.onConfirmPasswordChanged(it) },
+            placeholder = stringResource(R.string.register_confirm_password_label),
+            leadingIcon = Icons.Outlined.Lock,
+            isPassword = true,
+            errorRes = state.confirmPasswordError,
+            imeAction = ImeAction.Done,
+            onDone = { viewModel.submitRegister() },
+            enabled = !state.isLoading
+        )
+
+        state.generalError?.let { errorRes ->
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(errorRes),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        AuthErrorMessage((uiState as? AuthUiState.Error)?.message)
-
-        AuthSubmitButton(
-            text = "S'inscrire",
-            isLoading = uiState is AuthUiState.Loading,
-            onClick = { submit() }
+        CinePrimaryButton(
+            text = stringResource(R.string.register_submit_button),
+            onClick = { viewModel.submitRegister() },
+            isLoading = state.isLoading
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
         TextButton(
-            onClick = {
-                viewModel.resetState()
-                onNavigateToLogin()
-            }
+            onClick = onNavigateToLogin,
+            enabled = !state.isLoading
         ) {
-            Text("Déjà un compte ? Se connecter")
+            Text(
+                text = stringResource(R.string.register_to_login_link),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

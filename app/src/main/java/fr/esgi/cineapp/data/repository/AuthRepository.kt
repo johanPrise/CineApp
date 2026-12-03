@@ -4,8 +4,12 @@ import fr.esgi.cineapp.model.User
 import kotlinx.coroutines.flow.Flow
 
 interface AuthRepository {
-    suspend fun login (email: String, password: String): Result<User>
+    val hasSession: Boolean
+    val currentEmail: String?
+    val isSignedIn: Flow<Boolean>
+    suspend fun login(email: String, password: String): Result<User>
     suspend fun register(username: String, email: String, password: String): Result<User>
-    suspend fun logout()
-    fun getCurrentUser(): Flow<User?>
+    suspend fun profileExists(): Result<Boolean>
+    suspend fun loadCurrentProfile(): Result<User?>
+    fun logout()
 }

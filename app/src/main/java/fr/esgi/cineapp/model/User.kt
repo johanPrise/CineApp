@@ -1,15 +1,10 @@
 package fr.esgi.cineapp.model
 
 /**
- * Modèle représentant un utilisateur de CinéApp
+ * Modèle représentant le profil public d'un utilisateur de CinéApp dans Firestore (users/{uid})
  */
 data class User(
     val id: String = "",
     val username: String = "",
-    val email: String = "",
-    val avatarUrl: String? = null,
-    val watchedCount: Int = 0,
-    val followersCount: Int = 0,
-    val followingCount: Int = 0,
-    val isFollowedByCurrentUser: Boolean = false
+    val avatarUrl: String? = null
 )
