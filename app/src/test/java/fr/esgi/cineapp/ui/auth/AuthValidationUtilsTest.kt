@@ -10,6 +10,7 @@ class AuthValidationUtilsTest {
     @Test
     fun testValidateEmail() {
         assertNull(AuthValidationUtils.validateEmail("user@example.com"))
+        assertNull(AuthValidationUtils.validateEmail("  a@b.co "))
         assertNull(AuthValidationUtils.validateEmail("  test.user+tag@domain.co.fr  "))
         assertEquals(R.string.error_field_required, AuthValidationUtils.validateEmail(""))
         assertEquals(R.string.error_invalid_email_format, AuthValidationUtils.validateEmail("invalid-email"))
@@ -19,15 +20,17 @@ class AuthValidationUtilsTest {
     @Test
     fun testValidateUsername() {
         assertNull(AuthValidationUtils.validateUsername("johndoe"))
+        assertNull(AuthValidationUtils.validateUsername("  Johan "))
         assertNull(AuthValidationUtils.validateUsername("John_Doe.99"))
-        assertNull(AuthValidationUtils.validateUsername("abc")) // 3 chars
-        assertNull(AuthValidationUtils.validateUsername("a".repeat(20))) // 20 chars
+        assertNull(AuthValidationUtils.validateUsername("abc"))
+        assertNull(AuthValidationUtils.validateUsername("a".repeat(20)))
 
         assertEquals(R.string.error_field_required, AuthValidationUtils.validateUsername("   "))
-        assertEquals(R.string.error_invalid_username_format, AuthValidationUtils.validateUsername("ab")) // 2 chars (too short)
-        assertEquals(R.string.error_invalid_username_format, AuthValidationUtils.validateUsername("a".repeat(21))) // 21 chars (too long)
-        assertEquals(R.string.error_invalid_username_format, AuthValidationUtils.validateUsername("john@doe")) // invalid char '@'
-        assertEquals(R.string.error_invalid_username_format, AuthValidationUtils.validateUsername("john/doe")) // invalid char '/'
+        assertEquals(R.string.error_invalid_username_format, AuthValidationUtils.validateUsername("jo"))
+        assertEquals(R.string.error_invalid_username_format, AuthValidationUtils.validateUsername("jean dupont"))
+        assertEquals(R.string.error_invalid_username_format, AuthValidationUtils.validateUsername("a".repeat(21)))
+        assertEquals(R.string.error_invalid_username_format, AuthValidationUtils.validateUsername("john@doe"))
+        assertEquals(R.string.error_invalid_username_format, AuthValidationUtils.validateUsername("john/doe"))
     }
 
     @Test
@@ -42,7 +45,7 @@ class AuthValidationUtilsTest {
     @Test
     fun testValidateLoginPassword() {
         assertNull(AuthValidationUtils.validateLoginPassword("anyPassword"))
-        assertNull(AuthValidationUtils.validateLoginPassword("123")) // non empty is valid for login check
+        assertNull(AuthValidationUtils.validateLoginPassword("123"))
 
         assertEquals(R.string.error_field_required, AuthValidationUtils.validateLoginPassword(""))
     }
