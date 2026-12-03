@@ -13,35 +13,26 @@ import fr.esgi.cineapp.data.repository.MovieRepositoryImpl
 import java.io.File
 
 /**
- * Conteneur applicatif.
- * Centralise les dépendances Firebase, TMDB et Room.
+ * Conteneur d'injection de dépendances applicatif.
+ * Fournit les repositories Auth, TMDB/Films et Local/Room ainsi que la ViewModelFactory.
  */
 class AppContainer(context: Context) {
 
-    // Firebase
-    private val authRepository: AuthRepository =
-        FirebaseAuthRepositoryImpl()
+    private val cacheDir: File = File(context.cacheDir, "tmdb_http_cache")
 
-    val viewModelFactory: ViewModelProvider.Factory =
-        AppViewModelFactory(authRepository)
+    private val okHttpClient = TmdbNetworkClient.createOkHttpClient(cacheDir)
 
-    // TMDB
-    private val cacheDir: File =
-        File(context.cacheDir, "tmdb_http_cache")
+    private val apiService = TmdbNetworkClient.createApiService(okHttpClient)
 
-    private val okHttpClient =
-        TmdbNetworkClient.createOkHttpClient(cacheDir)
+    private val authRepository: AuthRepository = FirebaseAuthRepositoryImpl()
 
-    private val apiService =
-        TmdbNetworkClient.createApiService(okHttpClient)
+    val movieRepository: MovieRepository = MovieRepositoryImpl(apiService)
 
-    val movieRepository: MovieRepository =
-        MovieRepositoryImpl(apiService)
+    val localMovieRepository: LocalMovieRepository = LocalMovieRepository(DatabaseProvider.getDatabase(context).movieDao())
 
-    // Room
-    private val database =
-        DatabaseProvider.getDatabase(context)
-
-    val localMovieRepository: LocalMovieRepository =
-        LocalMovieRepository(database.movieDao())
+    val viewModelFactory: ViewModelProvider.Factory = AppViewModelFactory(
+        authRepository = authRepository,
+        movieRepository = movieRepository,
+        localMovieRepository = localMovieRepository
+    )
 }

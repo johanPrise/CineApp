@@ -22,6 +22,7 @@ class DetailsViewModel(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
+
     fun loadMovieDetails(movieId: Int) {
         viewModelScope.launch {
             _isLoading.value = true
@@ -38,4 +39,5 @@ class DetailsViewModel(
             _isLoading.value = false
         }
     }
+
 }

@@ -1,4 +1,3 @@
-
 package fr.esgi.cineapp
 
 import android.os.Bundle
@@ -21,12 +20,8 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             CineAppTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    AppNavigation(
-                        appContainer = appContainer
-                    )
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    AppNavigation(viewModelFactory = appContainer.viewModelFactory)
                 }
             }
         }

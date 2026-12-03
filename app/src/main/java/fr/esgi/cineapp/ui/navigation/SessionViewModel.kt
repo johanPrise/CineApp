@@ -12,6 +12,7 @@ sealed interface SessionState {
     object Loading : SessionState
     object LoggedOut : SessionState
     object LoggedIn : SessionState
+    object Error : SessionState
 }
 
 class SessionViewModel(
@@ -21,25 +22,39 @@ class SessionViewModel(
     val state: StateFlow<SessionState> = _state.asStateFlow()
 
     init {
+        refreshSession()
         viewModelScope.launch {
-            _state.value = if (!repo.hasSession) SessionState.LoggedOut else
-                repo.profileExists().fold(
-                    onSuccess = { exists ->
-                        if (!exists) {
-                            repo.logout()
-                            SessionState.LoggedOut
-                        } else SessionState.LoggedIn
-                    },
-                    onFailure = { SessionState.LoggedIn }
-                )
-
             repo.isSignedIn.collect { isSigned ->
-                if (!isSigned) {
+                if (isSigned) {
+                    refreshSession()
+                } else {
                     _state.value = SessionState.LoggedOut
-                } else if (_state.value is SessionState.LoggedOut) {
-                    _state.value = SessionState.LoggedIn
                 }
             }
+        }
+    }
+
+    fun retry() = refreshSession()
+
+    fun logout() = repo.logout()
+
+    private fun refreshSession() {
+        viewModelScope.launch {
+            _state.value = SessionState.Loading
+            if (!repo.hasSession) {
+                _state.value = SessionState.LoggedOut
+                return@launch
+            }
+
+            _state.value = repo.profileExists().fold(
+                onSuccess = { exists ->
+                    if (exists) SessionState.LoggedIn else {
+                        repo.logout()
+                        SessionState.LoggedOut
+                    }
+                },
+                onFailure = { SessionState.Error }
+            )
         }
     }
 }

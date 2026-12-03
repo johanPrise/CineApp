@@ -5,6 +5,7 @@
     <string name="cd_show_password">Afficher le mot de passe</string>
     <string name="cd_hide_password">Masquer le mot de passe</string>
     <string name="cd_close_menu">Fermer le menu</string>
+    <string name="cd_open_menu">Ouvrir le menu</string>
 
     <!-- Validation & Error Strings -->
     <string name="error_field_required">Ce champ est obligatoire</string>
@@ -20,6 +21,8 @@
     <string name="error_network">Erreur réseau, veuillez vérifier votre connexion</string>
     <string name="error_too_many_requests">Trop de tentatives, veuillez réessayer plus tard</string>
     <string name="error_unknown">Une erreur est survenue, veuillez réessayer</string>
+    <string name="error_session_verification">Impossible de vérifier votre session.</string>
+    <string name="action_retry">Réessayer</string>
 
     <!-- Auth Screens -->
     <string name="login_title">Bienvenue !</string>

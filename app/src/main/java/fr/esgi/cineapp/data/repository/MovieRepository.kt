@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.Flow
 interface MovieRepository {
     fun getTrendingMovies(): Flow<PagingData<Movie>>
     fun getPopularMovies(): Flow<PagingData<Movie>>
-    fun getTopRatedMovies(): Flow<PagingData<Movie>>
     fun getNowPlayingMovies(): Flow<PagingData<Movie>>
     fun searchMovies(query: String): Flow<PagingData<Movie>>
 
