@@ -6,6 +6,14 @@
         <entry key="Firebase Crashlytics">
           <value>
             <InsightsFilterSettings>
+              <option name="connection">
+                <ConnectionSetting>
+                  <option name="appId" value="fr.esgi.cineapp" />
+                  <option name="mobileSdkAppId" value="1:1030428503753:android:2f6830a0876748c12a6718" />
+                  <option name="projectId" value="cineapp-esgi-2026" />
+                  <option name="projectNumber" value="1030428503753" />
+                </ConnectionSetting>
+              </option>
               <option name="signal" value="SIGNAL_UNSPECIFIED" />
               <option name="timeIntervalDays" value="THIRTY_DAYS" />
               <option name="visibilityType" value="ALL" />

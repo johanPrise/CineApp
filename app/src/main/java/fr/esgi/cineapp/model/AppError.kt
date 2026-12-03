@@ -1,12 +1,23 @@
 package fr.esgi.cineapp.model
 
+sealed class AppError : Exception() {
+    // Erreurs d'Authentification & Firebase
+    object InvalidEmailFormat : AppError()
+    object InvalidCredentials : AppError()
+    object UserCollision : AppError()
+    object WeakPassword : AppError()
+    object UsernameAlreadyTaken : AppError()
+    object ProfileMissing : AppError()
+    object NetworkError : AppError()
+    object TooManyRequests : AppError()
 
-sealed class AppError {
-    data object NoConnection : AppError()
-    data object Timeout : AppError()
+    // Erreurs API TMDB Réseau
+    object NoConnection : AppError()
+    object Timeout : AppError()
     data class RateLimited(val retryAfterSec: Long?) : AppError()
-    data object Unauthorized : AppError()
-    data object NotFound : AppError()
+    object Unauthorized : AppError()
+    object NotFound : AppError()
     data class Server(val code: Int) : AppError()
-    data class Unknown(val cause: Throwable) : AppError()
+
+    data class Unknown(override val cause: Throwable? = null) : AppError()
 }
