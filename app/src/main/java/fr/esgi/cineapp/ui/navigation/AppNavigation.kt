@@ -1,5 +1,6 @@
 package fr.esgi.cineapp.ui.navigation
 
+import fr.esgi.cineapp.ui.screens.favorites.FavoritesScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,6 +62,7 @@ object Routes {
     const val SEARCH = "search"
     const val CATEGORIES = "categories"
     const val PROFILE = "profile"
+    const val FAVORITES = "favorites"
     const val GENRE = "genre"
     const val DETAILS = "details"
 }
@@ -254,7 +256,19 @@ fun AppNavigation(
 
                         composable(Routes.PROFILE) {
                             ProfileScreen(
-                                viewModel = viewModel(factory = viewModelFactory)
+                                viewModel = viewModel(factory = viewModelFactory),
+                                onNavigateToFavorites = {
+                                    navController.navigate(Routes.FAVORITES)
+                                }
+                            )
+                        }
+
+                        composable(Routes.FAVORITES) {
+                            FavoritesScreen(
+                                viewModel = viewModel(factory = viewModelFactory),
+                                onMovieClick = { movieId ->
+                                    navController.navigate("${Routes.DETAILS}/$movieId")
+                                }
                             )
                         }
                     }

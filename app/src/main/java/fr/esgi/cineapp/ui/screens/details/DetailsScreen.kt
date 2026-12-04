@@ -50,6 +50,7 @@ fun DetailsScreen(
     val movie by viewModel.movie.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val error by viewModel.error.collectAsState()
+    val isFavorite by viewModel.isFavorite.collectAsState()
 
     LaunchedEffect(movieId) {
         viewModel.loadMovieDetails(movieId)
@@ -98,9 +99,13 @@ fun DetailsScreen(
                         )
                     }
 
+
+
                     Column(
                         modifier = Modifier.padding(16.dp)
                     ) {
+
+
                         Text(
                             text = currentMovie.title,
                             color = CineTextPrimary,
@@ -134,6 +139,19 @@ fun DetailsScreen(
                                     color = CineTextSecondary
                                 )
                             }
+                        }
+
+                        Button(
+                            onClick = { viewModel.toggleFavorite() },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = if (isFavorite) {
+                                    "♥ Retirer des favoris"
+                                } else {
+                                    "♡ Ajouter aux favoris"
+                                }
+                            )
                         }
 
                         Spacer(modifier = Modifier.height(20.dp))
@@ -196,6 +214,7 @@ fun DetailsScreen(
                             }
                         }
                     }
+
                 }
             }
         }

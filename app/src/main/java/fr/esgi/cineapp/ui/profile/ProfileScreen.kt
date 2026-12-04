@@ -1,5 +1,6 @@
 package fr.esgi.cineapp.ui.profile
 
+import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -43,6 +44,7 @@ import fr.esgi.cineapp.ui.components.CinePrimaryButton
 @Composable
 fun ProfileScreen(
     viewModel: ProfileViewModel,
+    onNavigateToFavorites: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -135,6 +137,14 @@ fun ProfileScreen(
             }
 
             Spacer(modifier = Modifier.height(32.dp))
+
+            ProfileMenuItem(
+                icon = Icons.Outlined.Favorite,
+                title = "Mes favoris",
+                onClick = onNavigateToFavorites
+            )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
 
             ProfileMenuItem(
                 icon = Icons.Outlined.Settings,

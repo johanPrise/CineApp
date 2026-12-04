@@ -31,7 +31,7 @@ class AppViewModelFactory(
         modelClass.isAssignableFrom(HomeViewModel::class.java) -> HomeViewModel(movieRepository)
         modelClass.isAssignableFrom(SearchViewModel::class.java) -> SearchViewModel(movieRepository)
         modelClass.isAssignableFrom(CategoriesViewModel::class.java) -> CategoriesViewModel(movieRepository)
-        modelClass.isAssignableFrom(DetailsViewModel::class.java) -> DetailsViewModel(movieRepository)
+        modelClass.isAssignableFrom(DetailsViewModel::class.java) -> DetailsViewModel(movieRepository, localMovieRepository)
         modelClass.isAssignableFrom(FavoritesViewModel::class.java) -> FavoritesViewModel(localMovieRepository)
         modelClass.isAssignableFrom(WatchlistViewModel::class.java) -> WatchlistViewModel(localMovieRepository)
         modelClass.isAssignableFrom(WatchedViewModel::class.java) -> WatchedViewModel(localMovieRepository)
