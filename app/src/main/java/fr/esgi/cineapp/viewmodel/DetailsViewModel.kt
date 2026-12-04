@@ -28,6 +28,9 @@ class DetailsViewModel(
     private val _isFavorite = MutableStateFlow(false)
     val isFavorite: StateFlow<Boolean> = _isFavorite.asStateFlow()
 
+    private val _isWatched = MutableStateFlow(false)
+    val isWatched: StateFlow<Boolean> = _isWatched.asStateFlow()
+
     private val _isInWatchlist = MutableStateFlow(false)
     val isInWatchlist: StateFlow<Boolean> = _isInWatchlist.asStateFlow()
 
@@ -45,6 +48,7 @@ class DetailsViewModel(
 
                     _isFavorite.value = localMovie?.isFavorite == true
                     _isInWatchlist.value = localMovie?.isInWatchlist == true
+                    _isWatched.value = localMovie?.isWatched == true
                 }
                 .onFailure { exception ->
                     _error.value = exception.message
@@ -107,6 +111,35 @@ class DetailsViewModel(
             }
 
             _isInWatchlist.value = newWatchlistState
+        }
+
+    }
+
+    fun toggleWatched() {
+        val currentMovie = _movie.value ?: return
+
+        viewModelScope.launch {
+            val newWatchedState = !_isWatched.value
+
+            if (newWatchedState) {
+                localMovieRepository.addMovie(
+                    MovieEntity(
+                        movieId = currentMovie.id,
+                        title = currentMovie.title,
+                        posterPath = currentMovie.posterPath,
+                        releaseDate = currentMovie.releaseDate,
+                        voteAverage = currentMovie.voteAverage,
+                        isWatched = true
+                    )
+                )
+            } else {
+                localMovieRepository.toggleWatched(
+                    currentMovie.id,
+                    false
+                )
+            }
+
+            _isWatched.value = newWatchedState
         }
     }
 }

@@ -52,6 +52,7 @@ fun DetailsScreen(
     val error by viewModel.error.collectAsState()
     val isFavorite by viewModel.isFavorite.collectAsState()
     val isInWatchlist by viewModel.isInWatchlist.collectAsState()
+    val isWatched by viewModel.isWatched.collectAsState()
 
     LaunchedEffect(movieId) {
         viewModel.loadMovieDetails(movieId)
@@ -166,6 +167,21 @@ fun DetailsScreen(
                                     "✓ Retirer de ma Watchlist"
                                 } else {
                                     "＋ Ajouter à ma Watchlist"
+                                }
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Button(
+                            onClick = { viewModel.toggleWatched() },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = if (isWatched) {
+                                    "✓ Retirer des films vus"
+                                } else {
+                                    "✓ Marquer comme vu"
                                 }
                             )
                         }

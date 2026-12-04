@@ -1,5 +1,6 @@
 package fr.esgi.cineapp.ui.profile
 
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.foundation.background
@@ -47,6 +48,7 @@ fun ProfileScreen(
     viewModel: ProfileViewModel,
     onNavigateToFavorites: () -> Unit,
     onNavigateToWatchlist: () -> Unit,
+    onNavigateToWatched: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -152,6 +154,14 @@ fun ProfileScreen(
                 icon = Icons.Outlined.BookmarkBorder,
                 title = "Ma Watchlist",
                 onClick = onNavigateToWatchlist
+            )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+
+            ProfileMenuItem(
+                icon = Icons.Outlined.Visibility,
+                title = "Mes films vus",
+                onClick = onNavigateToWatched
             )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
