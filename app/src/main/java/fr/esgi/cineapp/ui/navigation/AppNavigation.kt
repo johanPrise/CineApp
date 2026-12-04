@@ -1,5 +1,6 @@
 package fr.esgi.cineapp.ui.navigation
 
+import fr.esgi.cineapp.ui.screens.watchlist.WatchlistScreen
 import fr.esgi.cineapp.ui.screens.favorites.FavoritesScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -63,6 +64,7 @@ object Routes {
     const val CATEGORIES = "categories"
     const val PROFILE = "profile"
     const val FAVORITES = "favorites"
+    const val WATCHLIST = "watchlist"
     const val GENRE = "genre"
     const val DETAILS = "details"
 }
@@ -259,12 +261,24 @@ fun AppNavigation(
                                 viewModel = viewModel(factory = viewModelFactory),
                                 onNavigateToFavorites = {
                                     navController.navigate(Routes.FAVORITES)
+                                },
+                                onNavigateToWatchlist = {
+                                    navController.navigate(Routes.WATCHLIST)
                                 }
                             )
                         }
 
                         composable(Routes.FAVORITES) {
                             FavoritesScreen(
+                                viewModel = viewModel(factory = viewModelFactory),
+                                onMovieClick = { movieId ->
+                                    navController.navigate("${Routes.DETAILS}/$movieId")
+                                }
+                            )
+                        }
+
+                        composable(Routes.WATCHLIST) {
+                            WatchlistScreen(
                                 viewModel = viewModel(factory = viewModelFactory),
                                 onMovieClick = { movieId ->
                                     navController.navigate("${Routes.DETAILS}/$movieId")
