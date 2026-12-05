@@ -12,9 +12,15 @@ class AuthValidationUtilsTest {
         assertNull(AuthValidationUtils.validateEmail("user@example.com"))
         assertNull(AuthValidationUtils.validateEmail("  a@b.co "))
         assertNull(AuthValidationUtils.validateEmail("  test.user+tag@domain.co.fr  "))
-        assertEquals(R.string.error_field_required, AuthValidationUtils.validateEmail(""))
-        assertEquals(R.string.error_invalid_email_format, AuthValidationUtils.validateEmail("invalid-email"))
-        assertEquals(R.string.error_invalid_email_format, AuthValidationUtils.validateEmail("user@domain"))
+        assertEquals(AuthValidationUtils.validateEmail(""), R.string.error_field_required)
+        assertEquals(
+            AuthValidationUtils.validateEmail("invalid-email"),
+            R.string.error_invalid_email_format
+        )
+        assertEquals(
+            AuthValidationUtils.validateEmail("user@domain"),
+            R.string.error_invalid_email_format
+        )
     }
 
     @Test
@@ -25,12 +31,24 @@ class AuthValidationUtilsTest {
         assertNull(AuthValidationUtils.validateUsername("abc"))
         assertNull(AuthValidationUtils.validateUsername("a".repeat(20)))
 
-        assertEquals(R.string.error_field_required, AuthValidationUtils.validateUsername("   "))
-        assertEquals(R.string.error_invalid_username_format, AuthValidationUtils.validateUsername("jo"))
-        assertEquals(R.string.error_invalid_username_format, AuthValidationUtils.validateUsername("jean dupont"))
+        assertEquals(AuthValidationUtils.validateUsername("   "), R.string.error_field_required)
+        assertEquals(
+            AuthValidationUtils.validateUsername("jo"),
+            R.string.error_invalid_username_format
+        )
+        assertEquals(
+            AuthValidationUtils.validateUsername("jean dupont"),
+            R.string.error_invalid_username_format
+        )
         assertEquals(R.string.error_invalid_username_format, AuthValidationUtils.validateUsername("a".repeat(21)))
-        assertEquals(R.string.error_invalid_username_format, AuthValidationUtils.validateUsername("john@doe"))
-        assertEquals(R.string.error_invalid_username_format, AuthValidationUtils.validateUsername("john/doe"))
+        assertEquals(
+            AuthValidationUtils.validateUsername("john@doe"),
+            R.string.error_invalid_username_format
+        )
+        assertEquals(
+            AuthValidationUtils.validateUsername("john/doe"),
+            R.string.error_invalid_username_format
+        )
     }
 
     @Test
@@ -38,8 +56,11 @@ class AuthValidationUtilsTest {
         assertNull(AuthValidationUtils.validatePassword("123456"))
         assertNull(AuthValidationUtils.validatePassword("password123"))
 
-        assertEquals(R.string.error_field_required, AuthValidationUtils.validatePassword(""))
-        assertEquals(R.string.error_password_too_short, AuthValidationUtils.validatePassword("12345"))
+        assertEquals(AuthValidationUtils.validatePassword(""), R.string.error_field_required)
+        assertEquals(
+            AuthValidationUtils.validatePassword("12345"),
+            R.string.error_password_too_short
+        )
     }
 
     @Test
@@ -47,14 +68,20 @@ class AuthValidationUtilsTest {
         assertNull(AuthValidationUtils.validateLoginPassword("anyPassword"))
         assertNull(AuthValidationUtils.validateLoginPassword("123"))
 
-        assertEquals(R.string.error_field_required, AuthValidationUtils.validateLoginPassword(""))
+        assertEquals(AuthValidationUtils.validateLoginPassword(""), R.string.error_field_required)
     }
 
     @Test
     fun testValidateConfirmPassword() {
         assertNull(AuthValidationUtils.validateConfirmPassword("secret123", "secret123"))
 
-        assertEquals(R.string.error_field_required, AuthValidationUtils.validateConfirmPassword("secret123", ""))
-        assertEquals(R.string.error_passwords_do_not_match, AuthValidationUtils.validateConfirmPassword("secret123", "secret456"))
+        assertEquals(
+            AuthValidationUtils.validateConfirmPassword("secret123", ""),
+            R.string.error_field_required
+        )
+        assertEquals(
+            AuthValidationUtils.validateConfirmPassword("secret123", "secret456"),
+            R.string.error_passwords_do_not_match
+        )
     }
 }

@@ -5,6 +5,7 @@ import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,13 +40,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.esgi.cineapp.R
 import fr.esgi.cineapp.ui.components.CinePrimaryButton
+import fr.esgi.cineapp.ui.friends.FriendsTab
 
 @Composable
 fun ProfileScreen(
+    modifier: Modifier = Modifier,
     viewModel: ProfileViewModel,
+    onNavigateToFriends: (FriendsTab) -> Unit = {},
+
     onNavigateToFavorites: () -> Unit,
     onNavigateToWatchlist: () -> Unit,
     onNavigateToWatched: () -> Unit,
@@ -114,6 +118,55 @@ fun ProfileScreen(
                     )
                 }
 
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Compteurs d'abonnés et d'abonnements cliquables
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable { onNavigateToFriends(FriendsTab.FOLLOWERS) }
+                            .padding(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = uiState.followersCount.toString(),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = stringResource(R.string.tab_followers),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable { onNavigateToFriends(FriendsTab.FOLLOWING) }
+                            .padding(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = uiState.followingCount.toString(),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = stringResource(R.string.tab_following),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
                 uiState.errorRes?.let { errRes ->
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
@@ -140,7 +193,7 @@ fun ProfileScreen(
                 Text(text = stringResource(R.string.profile_edit_button))
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             ProfileMenuItem(
                 icon = Icons.Outlined.Favorite,
@@ -169,8 +222,7 @@ fun ProfileScreen(
             ProfileMenuItem(
                 icon = Icons.Outlined.Settings,
                 title = stringResource(R.string.profile_menu_settings),
-                onClick = { /* TODO: Paramètres */ },
-                enabled = false
+                onClick = { /* TODO: Paramètres */ }
             )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
@@ -178,8 +230,7 @@ fun ProfileScreen(
             ProfileMenuItem(
                 icon = Icons.Outlined.Info,
                 title = stringResource(R.string.profile_menu_about),
-                onClick = { /* TODO: À propos */ },
-                enabled = false
+                onClick = { /* TODO: À propos */ }
             )
 
             Spacer(modifier = Modifier.weight(1f))
@@ -199,15 +250,14 @@ private fun ProfileMenuItem(
     icon: ImageVector,
     title: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    modifier: Modifier = Modifier
 ) {
-    val contentColor = if (enabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+    val contentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(enabled = false, onClick = onClick)
             .padding(vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -226,7 +276,7 @@ private fun ProfileMenuItem(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
         )
     }
 }

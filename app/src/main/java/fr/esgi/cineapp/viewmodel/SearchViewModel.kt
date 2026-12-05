@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(FlowPreview::class)
 class SearchViewModel(
@@ -26,7 +27,7 @@ class SearchViewModel(
     val query: StateFlow<String> = _query.asStateFlow()
 
     val searchResults: Flow<PagingData<Movie>> = _query
-        .debounce(400)
+        .debounce(400.milliseconds)
         .map { it.trim() }
         .distinctUntilChanged()
         .flatMapLatest { searchQuery ->

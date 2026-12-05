@@ -22,8 +22,8 @@ import fr.esgi.cineapp.ui.components.CineLogo
 @Composable
 fun AuthHeader(
     title: String,
+    modifier: Modifier = Modifier,
     subtitle: String? = null,
-    modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier,

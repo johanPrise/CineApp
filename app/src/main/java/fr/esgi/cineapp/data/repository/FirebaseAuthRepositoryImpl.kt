@@ -38,6 +38,9 @@ class FirebaseAuthRepositoryImpl(
     override val currentEmail: String?
         get() = auth.currentUser?.email
 
+    override val currentUserId: String?
+        get() = auth.currentUser?.uid
+
     override val isSignedIn: Flow<Boolean> = callbackFlow {
         val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser != null) }
         auth.addAuthStateListener(listener)
@@ -61,7 +64,7 @@ class FirebaseAuthRepositoryImpl(
         val cleanEmail = email.normalizeEmail()
         val fbUser = try {
             auth.signInWithEmailAndPassword(cleanEmail, password).await().user
-                ?: throw AppError.InvalidCredentials
+                ?: throw AppError.InvalidCredentials()
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             throw mapLoginException(e)
@@ -74,7 +77,7 @@ class FirebaseAuthRepositoryImpl(
         }
         if (!doc.exists()) {
             auth.signOut()
-            throw AppError.ProfileMissing
+            throw AppError.ProfileMissing()
         }
         doc.toUser()
     }
@@ -109,6 +112,7 @@ class FirebaseAuthRepositoryImpl(
                     users.document(fbUser.uid),
                     mapOf(
                         FirestoreSchema.USERNAME_FIELD to cleanUsername,
+                        FirestoreSchema.USERNAME_LOWER_FIELD to cleanUsername,
                         FirestoreSchema.AVATAR_URL_FIELD to null
                     )
                 )
@@ -122,7 +126,7 @@ class FirebaseAuthRepositoryImpl(
 
         if (!created) {
             rollback(fbUser)
-            throw AppError.UsernameAlreadyTaken
+            throw AppError.UsernameAlreadyTaken()
         }
     }
 
@@ -152,23 +156,23 @@ class FirebaseAuthRepositoryImpl(
 
     private fun mapCommonException(e: Exception): AppError = when (e) {
         is AppError -> e
-        is FirebaseNetworkException -> AppError.NetworkError
-        is FirebaseTooManyRequestsException -> AppError.TooManyRequests
+        is FirebaseNetworkException -> AppError.NetworkError()
+        is FirebaseTooManyRequestsException -> AppError.TooManyRequests()
         is FirebaseFirestoreException ->
-            if (e.code == FirebaseFirestoreException.Code.UNAVAILABLE) AppError.NetworkError else AppError.Unknown(e)
+            if (e.code == FirebaseFirestoreException.Code.UNAVAILABLE) AppError.NetworkError() else AppError.Unknown(e)
         else -> AppError.Unknown(e)
     }
 
     private fun mapLoginException(e: Exception): AppError = when (e) {
         is FirebaseAuthInvalidUserException,
-        is FirebaseAuthInvalidCredentialsException -> AppError.InvalidCredentials
+        is FirebaseAuthInvalidCredentialsException -> AppError.InvalidCredentials()
         else -> mapCommonException(e)
     }
 
     private fun mapRegisterException(e: Exception): AppError = when (e) {
-        is FirebaseAuthUserCollisionException -> AppError.UserCollision
-        is FirebaseAuthWeakPasswordException -> AppError.WeakPassword
-        is FirebaseAuthInvalidCredentialsException -> AppError.InvalidEmailFormat
+        is FirebaseAuthUserCollisionException -> AppError.UserCollision()
+        is FirebaseAuthWeakPasswordException -> AppError.WeakPassword()
+        is FirebaseAuthInvalidCredentialsException -> AppError.InvalidEmailFormat()
         else -> mapCommonException(e)
     }
 }

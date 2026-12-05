@@ -11,9 +11,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.RssFeed
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -43,8 +44,13 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import fr.esgi.cineapp.R
+import fr.esgi.cineapp.di.AppViewModelFactory
 import fr.esgi.cineapp.ui.auth.LoginScreen
 import fr.esgi.cineapp.ui.auth.RegisterScreen
+import fr.esgi.cineapp.ui.feed.FeedScreen
+import fr.esgi.cineapp.ui.friends.FriendsScreen
+import fr.esgi.cineapp.ui.friends.FriendsTab
+import fr.esgi.cineapp.ui.profile.FriendProfileScreen
 import fr.esgi.cineapp.ui.profile.ProfileScreen
 import fr.esgi.cineapp.ui.screens.categories.CategoriesScreen
 import fr.esgi.cineapp.ui.screens.categories.GenreMoviesScreen
@@ -63,7 +69,10 @@ object Routes {
     const val HOME = "home"
     const val SEARCH = "search"
     const val CATEGORIES = "categories"
+    const val FEED = "feed"
     const val PROFILE = "profile"
+    const val FRIENDS = "friends"
+    const val FRIEND_PROFILE = "friend_profile"
     const val FAVORITES = "favorites"
     const val WATCHLIST = "watchlist"
     const val WATCHED = "watched"
@@ -79,6 +88,7 @@ private sealed class BottomNavItem(
     object Home : BottomNavItem(Routes.HOME, R.string.menu_home, Icons.Outlined.Home)
     object Search : BottomNavItem(Routes.SEARCH, R.string.menu_search, Icons.Outlined.Search)
     object Categories : BottomNavItem(Routes.CATEGORIES, R.string.menu_categories, Icons.Outlined.Category)
+    object Feed : BottomNavItem(Routes.FEED, R.string.menu_feed, Icons.Outlined.RssFeed)
     object Profile : BottomNavItem(Routes.PROFILE, R.string.menu_profile, Icons.Outlined.Person)
 }
 
@@ -86,6 +96,7 @@ private val bottomNavItems = listOf(
     BottomNavItem.Home,
     BottomNavItem.Search,
     BottomNavItem.Categories,
+    BottomNavItem.Feed,
     BottomNavItem.Profile
 )
 
@@ -226,6 +237,57 @@ fun AppNavigation(
                             )
                         }
 
+                        composable(Routes.FEED) {
+                            FeedScreen(
+                                viewModel = viewModel(factory = viewModelFactory),
+                                onUserClick = { userId ->
+                                    navController.navigate("${Routes.FRIEND_PROFILE}/$userId")
+                                },
+                                onMovieClick = { movieId ->
+                                    navController.navigate("${Routes.DETAILS}/$movieId")
+                                }
+                            )
+                        }
+
+                        composable(
+                            route = "${Routes.FRIENDS}?tab={tab}",
+                            arguments = listOf(
+                                navArgument("tab") {
+                                    type = NavType.StringType
+                                    defaultValue = "FOLLOWING"
+                                }
+                            )
+                        ) { backStackEntry ->
+                            val tabStr = backStackEntry.arguments?.getString("tab")
+                            val initialTab = if (tabStr == "FOLLOWERS") FriendsTab.FOLLOWERS else FriendsTab.FOLLOWING
+                            FriendsScreen(
+                                viewModel = viewModel(factory = viewModelFactory),
+                                onUserClick = { userId ->
+                                    navController.navigate("${Routes.FRIEND_PROFILE}/$userId")
+                                },
+                                initialTab = initialTab
+                            )
+                        }
+
+                        composable(
+                            route = "${Routes.FRIEND_PROFILE}/{userId}",
+                            arguments = listOf(
+                                navArgument("userId") { type = NavType.StringType }
+                            )
+                        ) { backStackEntry ->
+                            val userId = backStackEntry.arguments?.getString("userId").orEmpty()
+                            val factory = (viewModelFactory as AppViewModelFactory)
+                            val friendProfileViewModel = remember(userId) {
+                                factory.createFriendProfileViewModel(userId)
+                            }
+                            FriendProfileScreen(
+                                viewModel = friendProfileViewModel,
+                                onMovieClick = { movieId ->
+                                    navController.navigate("${Routes.DETAILS}/$movieId")
+                                }
+                            )
+                        }
+
                         composable(
                             route = "${Routes.GENRE}/{genreId}/{genreName}",
                             arguments = listOf(
@@ -261,6 +323,8 @@ fun AppNavigation(
                         composable(Routes.PROFILE) {
                             ProfileScreen(
                                 viewModel = viewModel(factory = viewModelFactory),
+                                onNavigateToFriends = { tab ->
+                                    navController.navigate("${Routes.FRIENDS}?tab=${tab.name}")
                                 onNavigateToFavorites = {
                                     navController.navigate(Routes.FAVORITES)
                                 },
