@@ -13,6 +13,4 @@ data class WatchedMovie(
     val userReview: String? = null,
     val watchedAt: Long = System.currentTimeMillis()
 ) {
-    val fullPosterUrl: String?
-        get() = moviePosterPath?.let { "https://image.tmdb.org/t/p/w500$it" }
 }

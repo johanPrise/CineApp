@@ -2,6 +2,7 @@ package fr.esgi.cineapp.ui.profile
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,11 +39,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.esgi.cineapp.R
 import fr.esgi.cineapp.ui.components.CinePrimaryButton
+import fr.esgi.cineapp.ui.friends.FriendsTab
 
 @Composable
 fun ProfileScreen(
+    modifier: Modifier = Modifier,
     viewModel: ProfileViewModel,
-    modifier: Modifier = Modifier
+    onNavigateToFriends: (FriendsTab) -> Unit = {},
+
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val user = uiState.userProfile
@@ -107,6 +111,55 @@ fun ProfileScreen(
                     )
                 }
 
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Compteurs d'abonnés et d'abonnements cliquables
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable { onNavigateToFriends(FriendsTab.FOLLOWERS) }
+                            .padding(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = uiState.followersCount.toString(),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = stringResource(R.string.tab_followers),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable { onNavigateToFriends(FriendsTab.FOLLOWING) }
+                            .padding(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = uiState.followingCount.toString(),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = stringResource(R.string.tab_following),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
                 uiState.errorRes?.let { errRes ->
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
@@ -133,7 +186,7 @@ fun ProfileScreen(
                 Text(text = stringResource(R.string.profile_edit_button))
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             ProfileMenuItem(
                 icon = Icons.Outlined.Settings,
@@ -168,7 +221,6 @@ private fun ProfileMenuItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Désactivé tant que les écrans Paramètres / À propos ne sont pas implémentés
     val contentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
 
     Row(

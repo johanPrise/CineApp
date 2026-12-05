@@ -14,6 +14,7 @@ internal object FirestoreSchema {
 
     // Champs User / Follow
     const val USERNAME_FIELD = "username"
+    const val USERNAME_LOWER_FIELD = "usernameLower"
     const val AVATAR_URL_FIELD = "avatarUrl"
     const val UID_FIELD = "uid"
     const val CREATED_AT_FIELD = "createdAt"

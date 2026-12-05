@@ -21,18 +21,25 @@ interface FollowRepository {
     suspend fun getFollowers(userId: String): Result<List<User>>
     suspend fun getFollowingIds(userId: String): Result<List<String>>
     fun observeFollowingIds(userId: String): Flow<List<String>>
+    fun observeFollowerIds(userId: String): Flow<List<String>>
     suspend fun getFollowingCount(userId: String): Result<Int>
     suspend fun getFollowersCount(userId: String): Result<Int>
 }
 
 /** Lecture paginée du fil d'activité des amis suivis. */
 interface FeedRepository {
-    suspend fun getFeed(limit: Int = 20, beforeWatchedAt: Long? = null): Result<List<FeedItem>>
+    suspend fun getFeed(
+        limit: Int = 20,
+        beforeWatchedAt: Long? = null,
+        beforeUserId: String? = null,
+        beforeDocId: String? = null
+    ): Result<List<FeedItem>>
 }
 
 /** Gestion du mur de films vus d'un utilisateur. */
 interface WatchedMovieRepository {
     suspend fun getWatchedMovies(userId: String, limit: Int = 50, beforeWatchedAt: Long? = null): Result<List<WatchedMovie>>
+    fun observeWatchedMovies(userId: String): Flow<List<WatchedMovie>>
     suspend fun getWatchedMoviesCount(userId: String): Result<Int>
     suspend fun markMovieAsWatched(
         movie: MovieRef,

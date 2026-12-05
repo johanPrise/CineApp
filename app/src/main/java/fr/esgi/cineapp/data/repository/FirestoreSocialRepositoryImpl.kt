@@ -54,9 +54,8 @@ class FirestoreSocialRepositoryImpl(
         val safeLimit = limit.coerceIn(1, MAX_QUERY_LIMIT)
         val currentUid = auth.currentUser?.uid
 
-        // On demande `safeLimit + 1` documents pour conserver `safeLimit` résultats si l'utilisateur courant est exclu localement.
         val snapshot = users
-            .orderBy(FirestoreSchema.USERNAME_FIELD)
+            .orderBy(FirestoreSchema.USERNAME_LOWER_FIELD)
             .startAt(cleanQuery)
             .endAt("$cleanQuery$FIRESTORE_PREFIX_RANGE_END")
             .limit((safeLimit + 1).toLong())
@@ -141,6 +140,9 @@ class FirestoreSocialRepositoryImpl(
                             close(mapFirestoreException(error))
                             return@addSnapshotListener
                         }
+                        if (snapshot?.metadata?.hasPendingWrites() == true) {
+                            return@addSnapshotListener
+                        }
                         trySend(snapshot?.exists() == true)
                     }
             }
@@ -190,6 +192,23 @@ class FirestoreSocialRepositoryImpl(
         awaitClose { registration.remove() }
     }.distinctUntilChanged()
 
+    override fun observeFollowerIds(userId: String): Flow<List<String>> = callbackFlow {
+        val validUserId = requireNonBlankId(userId)
+
+        val registration = followersCollection(validUserId)
+            .orderBy(FirestoreSchema.CREATED_AT_FIELD, Query.Direction.DESCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    close(mapFirestoreException(error))
+                    return@addSnapshotListener
+                }
+                val ids = snapshot?.documents?.map { it.id }.orEmpty()
+                trySend(ids)
+            }
+
+        awaitClose { registration.remove() }
+    }.distinctUntilChanged()
+
     override suspend fun getFollowingCount(userId: String): Result<Int> = firestoreRunCatching {
         followingCollection(requireNonBlankId(userId)).serverCount()
     }
@@ -198,23 +217,49 @@ class FirestoreSocialRepositoryImpl(
         followersCollection(requireNonBlankId(userId)).serverCount()
     }
 
-    override suspend fun getFeed(limit: Int, beforeWatchedAt: Long?): Result<List<FeedItem>> = firestoreRunCatching {
+    override suspend fun getFeed(
+        limit: Int,
+        beforeWatchedAt: Long?,
+        beforeUserId: String?,
+        beforeDocId: String?
+    ): Result<List<FeedItem>> = firestoreRunCatching {
         val currentUid = auth.requireUid()
         val safeLimit = limit.coerceIn(1, MAX_QUERY_LIMIT)
 
-        val followingIds = getFollowingIdsInternal(currentUid)
+        val followingIds = followingCollection(currentUid)
+            .orderBy(FirestoreSchema.CREATED_AT_FIELD, Query.Direction.DESCENDING)
+            .limit(FeedMerger.MAX_FOLLOWING_FEED_LIMIT.toLong())
+            .get()
+            .await()
+            .documents
+            .map { it.id }
+
         if (followingIds.isEmpty()) return@firestoreRunCatching emptyList()
 
         val [usersById, watchedByFriend] = coroutineScope {
             val usersDeferred = async { fetchUsersByIds(followingIds).associateBy { it.id } }
             val watchedDeferreds = followingIds.map { friendId ->
                 async {
-                    val movies = watchedMoviesCollection(friendId)
-                        .pageBefore(FirestoreSchema.WATCHED_AT_FIELD, beforeWatchedAt, safeLimit)
+                    var query = watchedMoviesCollection(friendId)
+                        .orderBy(FirestoreSchema.WATCHED_AT_FIELD, Query.Direction.DESCENDING)
+                        .orderBy(FieldPath.documentId(), Query.Direction.DESCENDING)
+
+                    if (beforeWatchedAt != null && beforeDocId != null) {
+                        val beforeDate = java.util.Date(beforeWatchedAt)
+                        val cmp = friendId.compareTo(beforeUserId.orEmpty())
+                        query = when {
+                            cmp == 0 -> query.startAfter(com.google.firebase.Timestamp(beforeDate), beforeDocId)
+                            cmp > 0 -> query.startAt(com.google.firebase.Timestamp(beforeDate))
+                            else -> query.startAfter(com.google.firebase.Timestamp(beforeDate))
+                        }
+                    }
+
+                    val movies = query.limit(FeedMerger.PER_SOURCE_LIMIT.toLong())
                         .get()
                         .await()
                         .documents
                         .mapNotNull { it.toWatchedMovieOrNull() }
+
                     friendId to movies
                 }
             }
@@ -244,6 +289,23 @@ class FirestoreSocialRepositoryImpl(
             .documents
             .mapNotNull { it.toWatchedMovieOrNull() }
     }
+
+    override fun observeWatchedMovies(userId: String): Flow<List<WatchedMovie>> = callbackFlow {
+        val validUserId = requireNonBlankId(userId)
+
+        val registration = watchedMoviesCollection(validUserId)
+            .orderBy(FirestoreSchema.WATCHED_AT_FIELD, Query.Direction.DESCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    close(mapFirestoreException(error))
+                    return@addSnapshotListener
+                }
+                val movies = snapshot?.documents?.mapNotNull { it.toWatchedMovieOrNull() }.orEmpty()
+                trySend(movies)
+            }
+
+        awaitClose { registration.remove() }
+    }.distinctUntilChanged()
 
     override suspend fun getWatchedMoviesCount(userId: String): Result<Int> = firestoreRunCatching {
         watchedMoviesCollection(requireNonBlankId(userId)).serverCount()

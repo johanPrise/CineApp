@@ -44,9 +44,26 @@
     <string name="profile_menu_about">À propos</string>
     <string name="profile_logout_button">Se déconnecter</string>
 
-    <!-- Navigation Drawer -->
+    <!-- Navigation Drawer & Bottom Bar -->
     <string name="menu_home">Accueil</string>
     <string name="menu_search">Recherche</string>
     <string name="menu_categories">Catégories</string>
+    <string name="menu_feed">Feed</string>
     <string name="menu_profile">Profil</string>
+    <string name="menu_friends">Mes amis</string>
+
+    <!-- Social Screens -->
+    <string name="search_users_placeholder">Rechercher un utilisateur par pseudo…</string>
+    <string name="search_users_empty">Aucun utilisateur trouvé</string>
+    <string name="tab_following">Abonnements</string>
+    <string name="tab_followers">Abonnés</string>
+    <string name="following_empty">Vous ne suivez aucun utilisateur pour le moment</string>
+    <string name="followers_empty">Vous n\'avez aucun abonné pour le moment</string>
+    <string name="action_follow">Suivre</string>
+    <string name="action_unfollow">Ne plus suivre</string>
+    <string name="friend_profile_watched_movies">Films vus</string>
+    <string name="friend_profile_locked_title">Profil privé</string>
+    <string name="friend_profile_locked_message">Suivez cet utilisateur pour voir ses films vus</string>
+    <string name="feed_empty_title">Votre fil d\'actualité est vide</string>
+    <string name="feed_empty_message">Suivez des amis pour voir les films qu\'ils ont regardés !</string>
 </resources>

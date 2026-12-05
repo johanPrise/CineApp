@@ -185,13 +185,15 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isAuthenticated();
       allow create: if isOwner(userId)
-        && request.resource.data.keys().hasOnly(['username', 'avatarUrl'])
-        && request.resource.data.keys().hasAll(['username'])
+        && request.resource.data.keys().hasOnly(['username', 'usernameLower', 'avatarUrl'])
+        && request.resource.data.keys().hasAll(['username', 'usernameLower'])
         && request.resource.data.username is string
         && request.resource.data.username.matches('[a-z0-9_.]{3,20}')
+        && request.resource.data.usernameLower is string
+        && request.resource.data.usernameLower == request.resource.data.username.lower()
         && (!('avatarUrl' in request.resource.data) || isValidNullableUrl(request.resource.data.avatarUrl))
-        && existsAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username))
-        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == request.auth.uid;
+        && existsAfter(/databases/$(database)/documents/usernames/$(request.resource.data.usernameLower))
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.usernameLower)).data.uid == request.auth.uid;
       allow update: if isOwner(userId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['avatarUrl'])
         && isValidNullableUrl(request.resource.data.avatarUrl);
