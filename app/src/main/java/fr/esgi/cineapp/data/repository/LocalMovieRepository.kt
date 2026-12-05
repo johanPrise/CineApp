@@ -48,4 +48,8 @@ class LocalMovieRepository(
         return movieDao.getWatchedMovies()
     }
 
+    suspend fun getMovieById(movieId: Int): MovieEntity? {
+        return movieDao.getMovieById(movieId)
+    }
+
 }

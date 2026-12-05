@@ -325,6 +325,7 @@ fun AppNavigation(
                                 viewModel = viewModel(factory = viewModelFactory),
                                 onNavigateToFriends = { tab ->
                                     navController.navigate("${Routes.FRIENDS}?tab=${tab.name}")
+                                },
                                 onNavigateToFavorites = {
                                     navController.navigate(Routes.FAVORITES)
                                 },
@@ -334,7 +335,6 @@ fun AppNavigation(
                                 onNavigateToWatched = {
                                     navController.navigate(Routes.WATCHED)
                                 }
-
                             )
                         }
 

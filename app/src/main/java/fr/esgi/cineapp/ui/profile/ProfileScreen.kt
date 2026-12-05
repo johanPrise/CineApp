@@ -48,12 +48,10 @@ import fr.esgi.cineapp.ui.friends.FriendsTab
 fun ProfileScreen(
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel,
-    onNavigateToFriends: (FriendsTab) -> Unit = {},
-
     onNavigateToFavorites: () -> Unit,
     onNavigateToWatchlist: () -> Unit,
     onNavigateToWatched: () -> Unit,
-    modifier: Modifier = Modifier
+    onNavigateToFriends: (FriendsTab) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val user = uiState.userProfile
