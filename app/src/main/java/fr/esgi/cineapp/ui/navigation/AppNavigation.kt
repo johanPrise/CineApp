@@ -1,5 +1,8 @@
 package fr.esgi.cineapp.ui.navigation
 
+import fr.esgi.cineapp.ui.screens.watched.WatchedScreen
+import fr.esgi.cineapp.ui.screens.watchlist.WatchlistScreen
+import fr.esgi.cineapp.ui.screens.favorites.FavoritesScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -70,6 +73,9 @@ object Routes {
     const val PROFILE = "profile"
     const val FRIENDS = "friends"
     const val FRIEND_PROFILE = "friend_profile"
+    const val FAVORITES = "favorites"
+    const val WATCHLIST = "watchlist"
+    const val WATCHED = "watched"
     const val GENRE = "genre"
     const val DETAILS = "details"
 }
@@ -319,6 +325,42 @@ fun AppNavigation(
                                 viewModel = viewModel(factory = viewModelFactory),
                                 onNavigateToFriends = { tab ->
                                     navController.navigate("${Routes.FRIENDS}?tab=${tab.name}")
+                                onNavigateToFavorites = {
+                                    navController.navigate(Routes.FAVORITES)
+                                },
+                                onNavigateToWatchlist = {
+                                    navController.navigate(Routes.WATCHLIST)
+                                },
+                                onNavigateToWatched = {
+                                    navController.navigate(Routes.WATCHED)
+                                }
+
+                            )
+                        }
+
+                        composable(Routes.FAVORITES) {
+                            FavoritesScreen(
+                                viewModel = viewModel(factory = viewModelFactory),
+                                onMovieClick = { movieId ->
+                                    navController.navigate("${Routes.DETAILS}/$movieId")
+                                }
+                            )
+                        }
+
+                        composable(Routes.WATCHLIST) {
+                            WatchlistScreen(
+                                viewModel = viewModel(factory = viewModelFactory),
+                                onMovieClick = { movieId ->
+                                    navController.navigate("${Routes.DETAILS}/$movieId")
+                                }
+                            )
+                        }
+
+                        composable(Routes.WATCHED) {
+                            WatchedScreen(
+                                viewModel = viewModel(factory = viewModelFactory),
+                                onMovieClick = { movieId ->
+                                    navController.navigate("${Routes.DETAILS}/$movieId")
                                 }
                             )
                         }

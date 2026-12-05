@@ -9,7 +9,19 @@ class LocalMovieRepository(
 ) {
 
     suspend fun addMovie(movie: MovieEntity) {
-        movieDao.insertMovie(movie)
+        val existingMovie = movieDao.getMovieById(movie.movieId)
+
+        val movieToSave = if (existingMovie != null) {
+            movie.copy(
+                isFavorite = movie.isFavorite || existingMovie.isFavorite,
+                isInWatchlist = movie.isInWatchlist || existingMovie.isInWatchlist,
+                isWatched = movie.isWatched || existingMovie.isWatched
+            )
+        } else {
+            movie
+        }
+
+        movieDao.insertMovie(movieToSave)
     }
 
     suspend fun toggleFavorite(movieId: Int, isFavorite: Boolean) {
