@@ -58,6 +58,7 @@
     <string name="tab_following">Abonnements</string>
     <string name="tab_followers">Abonnés</string>
     <string name="following_empty">Vous ne suivez aucun utilisateur pour le moment</string>
+    <string name="following_empty_hint">💡 Utilisez la barre de recherche ci-dessus pour rechercher un pseudo et vous abonner !</string>
     <string name="followers_empty">Vous n\'avez aucun abonné pour le moment</string>
     <string name="action_follow">Suivre</string>
     <string name="action_unfollow">Ne plus suivre</string>

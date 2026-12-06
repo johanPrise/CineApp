@@ -1,5 +1,6 @@
 package fr.esgi.cineapp.ui.friends
 
+import fr.esgi.cineapp.R
 import fr.esgi.cineapp.data.repository.AuthRepository
 import fr.esgi.cineapp.data.repository.FollowRepository
 import fr.esgi.cineapp.model.AppError
@@ -145,5 +146,17 @@ class FriendsViewModelTest {
         viewModel.toggleFollow(targetId)
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.followingIds.isEmpty())
+        assertEquals(R.string.error_network, viewModel.uiState.value.actionErrorRes)
+    }
+
+    @Test
+    fun emptySocialLists_completesLoadingInsteadOfSpinningForever() = runTest {
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(false, state.isLoadingLists)
+        assertTrue(state.followingUsers.isEmpty())
+        assertTrue(state.followerUsers.isEmpty())
     }
 }

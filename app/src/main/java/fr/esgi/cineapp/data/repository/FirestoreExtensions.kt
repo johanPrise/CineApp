@@ -67,5 +67,16 @@ internal fun Query.pageBefore(
 internal suspend fun CollectionReference.serverCount(): Int =
     count().get(AggregateSource.SERVER).await().count.toInt()
 
+internal fun Any?.toTimestampMillisOrZero(): Long = when (this) {
+    is Timestamp -> toDate().time
+    is Number -> toLong()
+    is Date -> time
+    else -> 0L
+}
+
 internal fun DocumentSnapshot.toTimestampMillis(field: String): Long =
-    getTimestamp(field)?.toDate()?.time ?: getLong(field) ?: 0L
+    try {
+        get(field).toTimestampMillisOrZero()
+    } catch (_: Exception) {
+        0L
+    }

@@ -44,6 +44,9 @@ import fr.esgi.cineapp.R
 import fr.esgi.cineapp.ui.components.CinePrimaryButton
 import fr.esgi.cineapp.ui.friends.FriendsTab
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+
 @Composable
 fun ProfileScreen(
     modifier: Modifier = Modifier,
@@ -64,6 +67,7 @@ fun ProfileScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -220,7 +224,8 @@ fun ProfileScreen(
             ProfileMenuItem(
                 icon = Icons.Outlined.Settings,
                 title = stringResource(R.string.profile_menu_settings),
-                onClick = { /* TODO: Paramètres */ }
+                onClick = { /* TODO: Paramètres */ },
+                enabled = false
             )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
@@ -228,10 +233,11 @@ fun ProfileScreen(
             ProfileMenuItem(
                 icon = Icons.Outlined.Info,
                 title = stringResource(R.string.profile_menu_about),
-                onClick = { /* TODO: À propos */ }
+                onClick = { /* TODO: À propos */ },
+                enabled = false
             )
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(32.dp))
 
             CinePrimaryButton(
                 text = stringResource(R.string.profile_logout_button),
@@ -248,14 +254,19 @@ private fun ProfileMenuItem(
     icon: ImageVector,
     title: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
-    val contentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+    val contentColor = if (enabled) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+    }
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(enabled = false, onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -274,7 +285,7 @@ private fun ProfileMenuItem(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+            tint = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
         )
     }
 }

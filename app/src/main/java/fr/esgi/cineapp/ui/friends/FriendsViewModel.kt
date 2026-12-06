@@ -9,6 +9,7 @@ import fr.esgi.cineapp.data.repository.FollowRepository
 import fr.esgi.cineapp.model.User
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +46,13 @@ data class FriendsUiState(
     val followingIds: Set<String> = emptySet(),
     val isLoadingLists: Boolean = true,
     val actionErrorRes: Int? = null
+)
+
+private data class SocialListsState(
+    val followingUsers: List<User> = emptyList(),
+    val followerUsers: List<User> = emptyList(),
+    val followingIds: Set<String> = emptySet(),
+    val isLoading: Boolean = true
 )
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -104,21 +112,36 @@ class FriendsViewModel(
     private val _isLoadingLists = MutableStateFlow(true)
     val isLoadingLists: StateFlow<Boolean> = _isLoadingLists.asStateFlow()
 
-    val uiState: StateFlow<FriendsUiState> = combine(
-        _selectedTab,
-        _searchQuery,
+    private var listsJob: Job? = null
+
+    private val listsFlow = combine(
         _followingUsers,
         _followerUsers,
-        _followingIds
-    ) { tab, query, following, followers, followingSet ->
-        FriendsUiState(
-            selectedTab = tab,
-            searchQuery = query,
+        _followingIds,
+        _isLoadingLists
+    ) { following, followers, followingSet, isLoading ->
+        SocialListsState(
             followingUsers = following,
             followerUsers = followers,
             followingIds = followingSet,
-            isLoadingLists = _isLoadingLists.value,
-            actionErrorRes = _actionErrorRes.value
+            isLoading = isLoading
+        )
+    }
+
+    val uiState: StateFlow<FriendsUiState> = combine(
+        _selectedTab,
+        _searchQuery,
+        listsFlow,
+        _actionErrorRes
+    ) { tab, query, lists, actionError ->
+        FriendsUiState(
+            selectedTab = tab,
+            searchQuery = query,
+            followingUsers = lists.followingUsers,
+            followerUsers = lists.followerUsers,
+            followingIds = lists.followingIds,
+            isLoadingLists = lists.isLoading,
+            actionErrorRes = actionError
         )
     }.stateIn(
         scope = viewModelScope,
@@ -143,33 +166,58 @@ class FriendsViewModel(
     }
 
     fun loadSocialLists() {
-        viewModelScope.launch {
+        listsJob?.cancel()
+        listsJob = viewModelScope.launch {
             _isLoadingLists.value = true
-            val myUid = authRepository.loadCurrentProfile().getOrNull()?.id.orEmpty()
+            val myUid = currentUid.ifBlank {
+                authRepository.loadCurrentProfile().getOrNull()?.id.orEmpty()
+            }
 
-            if (myUid.isNotBlank()) {
-                launch {
-                    followRepository.observeFollowingIds(myUid)
-                        .catch { emit(emptyList()) }
-                        .collect { ids ->
-                            _followingIds.value = ids.toSet()
+            if (myUid.isBlank()) {
+                _isLoadingLists.value = false
+                return@launch
+            }
+
+            var followingLoaded = false
+            var followersLoaded = false
+            fun updateLoadingDone() {
+                if (followingLoaded && followersLoaded) {
+                    _isLoadingLists.value = false
+                }
+            }
+
+            launch {
+                followRepository.observeFollowingIds(myUid)
+                    .catch { emit(emptyList()) }
+                    .collect { ids ->
+                        _followingIds.value = ids.toSet()
+                        if (ids.isEmpty()) {
+                            _followingUsers.value = emptyList()
+                        } else {
                             followRepository.getFollowing(myUid).onSuccess { users ->
                                 _followingUsers.value = users
                             }
                         }
-                }
+                        followingLoaded = true
+                        updateLoadingDone()
+                    }
+            }
 
-                launch {
-                    followRepository.observeFollowerIds(myUid)
-                        .catch { emit(emptyList()) }
-                        .collect { ids ->
+            launch {
+                followRepository.observeFollowerIds(myUid)
+                    .catch { emit(emptyList()) }
+                    .collect { ids ->
+                        if (ids.isEmpty()) {
+                            _followerUsers.value = emptyList()
+                        } else {
                             followRepository.getFollowers(myUid).onSuccess { users ->
                                 _followerUsers.value = users
                             }
                         }
-                }
+                        followersLoaded = true
+                        updateLoadingDone()
+                    }
             }
-            _isLoadingLists.value = false
         }
     }
 

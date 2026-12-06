@@ -245,6 +245,9 @@ fun AppNavigation(
                                 },
                                 onMovieClick = { movieId ->
                                     navController.navigate("${Routes.DETAILS}/$movieId")
+                                },
+                                onFindFriendsClick = {
+                                    navController.navigate(Routes.FRIENDS)
                                 }
                             )
                         }

@@ -1,8 +1,6 @@
 package fr.esgi.cineapp.data.repository
 
 import android.util.Log
-import com.google.firebase.FirebaseNetworkException
-import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
@@ -10,8 +8,6 @@ import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.FirebaseFirestoreException
-import com.google.firebase.firestore.Source
 import fr.esgi.cineapp.model.AppError
 import fr.esgi.cineapp.model.User
 import fr.esgi.cineapp.model.normalizeEmail
@@ -132,7 +128,7 @@ class FirebaseAuthRepositoryImpl(
 
     override suspend fun profileExists(): Result<Boolean> = suspendRunCatching {
         val uid = auth.currentUser?.uid ?: return@suspendRunCatching false
-        val doc = try { users.document(uid).get(Source.SERVER).await() }
+        val doc = try { users.document(uid).get().await() }
         catch (e: Exception) {
             if (e is CancellationException) throw e
             throw mapCommonException(e)
@@ -154,14 +150,7 @@ class FirebaseAuthRepositoryImpl(
         auth.signOut()
     }
 
-    private fun mapCommonException(e: Exception): AppError = when (e) {
-        is AppError -> e
-        is FirebaseNetworkException -> AppError.NetworkError()
-        is FirebaseTooManyRequestsException -> AppError.TooManyRequests()
-        is FirebaseFirestoreException ->
-            if (e.code == FirebaseFirestoreException.Code.UNAVAILABLE) AppError.NetworkError() else AppError.Unknown(e)
-        else -> AppError.Unknown(e)
-    }
+    private fun mapCommonException(e: Exception): AppError = mapFirestoreException(e)
 
     private fun mapLoginException(e: Exception): AppError = when (e) {
         is FirebaseAuthInvalidUserException,

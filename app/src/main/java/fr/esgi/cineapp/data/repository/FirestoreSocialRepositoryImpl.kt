@@ -1,5 +1,7 @@
 package fr.esgi.cineapp.data.repository
 
+import android.util.Log
+import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FieldValue
@@ -13,6 +15,7 @@ import fr.esgi.cineapp.model.Review
 import fr.esgi.cineapp.model.User
 import fr.esgi.cineapp.model.WatchedMovie
 import fr.esgi.cineapp.model.normalizeUsername
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.awaitClose
@@ -21,6 +24,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.tasks.await
+import java.util.Date
 
 private const val MAX_QUERY_LIMIT = 100
 
@@ -53,19 +57,38 @@ class FirestoreSocialRepositoryImpl(
 
         val safeLimit = limit.coerceIn(1, MAX_QUERY_LIMIT)
         val currentUid = auth.currentUser?.uid
+        val queryLimit = (safeLimit + 1).toLong()
 
-        val snapshot = users
-            .orderBy(FirestoreSchema.USERNAME_LOWER_FIELD)
-            .startAt(cleanQuery)
-            .endAt("$cleanQuery$FIRESTORE_PREFIX_RANGE_END")
-            .limit((safeLimit + 1).toLong())
-            .get()
-            .await()
+        val [byLower, byUsername] = coroutineScope {
+            val lowerDeferred = async {
+                users
+                    .orderBy(FirestoreSchema.USERNAME_LOWER_FIELD)
+                    .startAt(cleanQuery)
+                    .endAt("$cleanQuery$FIRESTORE_PREFIX_RANGE_END")
+                    .limit(queryLimit)
+                    .get()
+                    .await()
+                    .documents
+            }
+            val usernameDeferred = async {
+                users
+                    .orderBy(FirestoreSchema.USERNAME_FIELD)
+                    .startAt(cleanQuery)
+                    .endAt("$cleanQuery$FIRESTORE_PREFIX_RANGE_END")
+                    .limit(queryLimit)
+                    .get()
+                    .await()
+                    .documents
+            }
+            lowerDeferred.await() to usernameDeferred.await()
+        }
 
-        snapshot.documents
+        (byLower + byUsername)
             .asSequence()
             .filter { it.id != currentUid }
+            .distinctBy { it.id }
             .map { it.toUser() }
+            .sortedBy { it.username.lowercase() }
             .take(safeLimit)
             .toList()
     }
@@ -236,37 +259,52 @@ class FirestoreSocialRepositoryImpl(
 
         if (followingIds.isEmpty()) return@firestoreRunCatching emptyList()
 
-        val [usersById, watchedByFriend] = coroutineScope {
+        val [usersById, watchedResults] = coroutineScope {
             val usersDeferred = async { fetchUsersByIds(followingIds).associateBy { it.id } }
             val watchedDeferreds = followingIds.map { friendId ->
                 async {
-                    var query = watchedMoviesCollection(friendId)
-                        .orderBy(FirestoreSchema.WATCHED_AT_FIELD, Query.Direction.DESCENDING)
-                        .orderBy(FieldPath.documentId(), Query.Direction.DESCENDING)
+                    try {
+                        var query = watchedMoviesCollection(friendId)
+                            .orderBy(FirestoreSchema.WATCHED_AT_FIELD, Query.Direction.DESCENDING)
+                            .orderBy(FieldPath.documentId(), Query.Direction.DESCENDING)
 
-                    if (beforeWatchedAt != null && beforeDocId != null) {
-                        val beforeDate = java.util.Date(beforeWatchedAt)
-                        val cmp = friendId.compareTo(beforeUserId.orEmpty())
-                        query = when {
-                            cmp == 0 -> query.startAfter(com.google.firebase.Timestamp(beforeDate), beforeDocId)
-                            cmp > 0 -> query.startAt(com.google.firebase.Timestamp(beforeDate))
-                            else -> query.startAfter(com.google.firebase.Timestamp(beforeDate))
+                        if (beforeWatchedAt != null && beforeDocId != null) {
+                            val beforeDate = Date(beforeWatchedAt)
+                            val cmp = friendId.compareTo(beforeUserId.orEmpty())
+                            query = when {
+                                cmp == 0 -> query.startAfter(Timestamp(beforeDate), beforeDocId)
+                                cmp > 0 -> query.startAt(Timestamp(beforeDate))
+                                else -> query.startAfter(Timestamp(beforeDate))
+                            }
                         }
+
+                        val movies = query.limit(FeedMerger.PER_SOURCE_LIMIT.toLong())
+                            .get()
+                            .await()
+                            .documents
+                            .mapNotNull { it.toWatchedMovieOrNull() }
+
+                        Triple(friendId, movies, null as AppError?)
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        val mapped = mapFirestoreException(e)
+                        if (mapped is AppError.NetworkError || mapped is AppError.TooManyRequests) {
+                            throw mapped
+                        }
+                        Log.w("FirestoreSocialRepo", "Failed to fetch watched movies for friend: $friendId", e)
+                        Triple(friendId, emptyList(), mapped)
                     }
-
-                    val movies = query.limit(FeedMerger.PER_SOURCE_LIMIT.toLong())
-                        .get()
-                        .await()
-                        .documents
-                        .mapNotNull { it.toWatchedMovieOrNull() }
-
-                    friendId to movies
                 }
             }
             usersDeferred.await() to watchedDeferreds.awaitAll()
         }
 
-        val itemLists = watchedByFriend.map { [friendId, movies] ->
+        val firstError = watchedResults.firstNotNullOfOrNull { it.third }
+        if (firstError != null && watchedResults.all { it.third != null }) {
+            throw firstError
+        }
+
+        val itemLists = watchedResults.map { [friendId, movies, _] ->
             val author = usersById[friendId] ?: User(id = friendId)
             movies.map { movie -> FeedItem(watchedMovie = movie, author = author) }
         }
