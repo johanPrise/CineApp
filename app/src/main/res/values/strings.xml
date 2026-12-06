@@ -20,6 +20,7 @@
     <string name="error_unknown">Une erreur est survenue, veuillez réessayer</string>
     <string name="error_session_verification">Impossible de vérifier votre session.</string>
     <string name="action_retry">Réessayer</string>
+    <string name="action_cancel">Annuler</string>
 
     <!-- Auth Screens -->
     <string name="login_title">Bienvenue !</string>
@@ -40,9 +41,17 @@
 
     <!-- Profile Screen -->
     <string name="profile_edit_button">Modifier mon profil</string>
+    <string name="profile_stat_favorites">Favoris</string>
+    <string name="profile_stat_watchlist">Watchlist</string>
+    <string name="profile_stat_reviews">Avis</string>
+    <string name="profile_menu_favorites">Mes favoris</string>
+    <string name="profile_menu_watchlist">Ma Watchlist</string>
+    <string name="profile_menu_watched">Mes films vus</string>
     <string name="profile_menu_settings">Paramètres</string>
     <string name="profile_menu_about">À propos</string>
     <string name="profile_logout_button">Se déconnecter</string>
+    <string name="profile_logout_confirm_title">Se déconnecter</string>
+    <string name="profile_logout_confirm_message">Voulez-vous vraiment vous déconnecter ?</string>
 
     <!-- Navigation Drawer & Bottom Bar -->
     <string name="menu_home">Accueil</string>

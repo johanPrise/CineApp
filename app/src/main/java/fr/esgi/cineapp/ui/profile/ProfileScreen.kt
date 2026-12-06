@@ -20,9 +20,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -30,14 +32,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.esgi.cineapp.R
@@ -59,6 +66,7 @@ fun ProfileScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val user = uiState.userProfile
     val email = uiState.email.orEmpty()
+    var showLogoutDialog by remember { mutableStateOf(false) }
 
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -122,60 +130,67 @@ fun ProfileScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Compteurs d'abonnés et d'abonnements cliquables
+                // Compteurs d'activité et statistiques du profil
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .clip(MaterialTheme.shapes.medium)
-                            .clickable { onNavigateToFriends(FriendsTab.FOLLOWERS) }
-                            .padding(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = uiState.followersCount.toString(),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = stringResource(R.string.tab_followers),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    ProfileStatBadge(
+                        count = uiState.watchedCount,
+                        label = stringResource(R.string.friend_profile_watched_movies),
+                        onClick = onNavigateToWatched
+                    )
+                    ProfileStatBadge(
+                        count = uiState.favoritesCount,
+                        label = stringResource(R.string.profile_stat_favorites),
+                        onClick = onNavigateToFavorites
+                    )
+                    ProfileStatBadge(
+                        count = uiState.watchlistCount,
+                        label = stringResource(R.string.profile_stat_watchlist),
+                        onClick = onNavigateToWatchlist
+                    )
+                    ProfileStatBadge(
+                        count = uiState.reviewsCount,
+                        label = stringResource(R.string.profile_stat_reviews)
+                    )
+                }
 
-                    Column(
-                        modifier = Modifier
-                            .clip(MaterialTheme.shapes.medium)
-                            .clickable { onNavigateToFriends(FriendsTab.FOLLOWING) }
-                            .padding(8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = uiState.followingCount.toString(),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = stringResource(R.string.tab_following),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ProfileStatBadge(
+                        count = uiState.followersCount,
+                        label = stringResource(R.string.tab_followers),
+                        onClick = { onNavigateToFriends(FriendsTab.FOLLOWERS) }
+                    )
+                    ProfileStatBadge(
+                        count = uiState.followingCount,
+                        label = stringResource(R.string.tab_following),
+                        onClick = { onNavigateToFriends(FriendsTab.FOLLOWING) }
+                    )
                 }
 
                 uiState.errorRes?.let { errRes ->
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = stringResource(errRes),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center
                     )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { viewModel.loadProfile() },
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Text(text = stringResource(R.string.action_retry))
+                    }
                 }
             }
 
@@ -199,7 +214,8 @@ fun ProfileScreen(
 
             ProfileMenuItem(
                 icon = Icons.Outlined.Favorite,
-                title = "Mes favoris",
+                title = stringResource(R.string.profile_menu_favorites),
+                count = uiState.favoritesCount,
                 onClick = onNavigateToFavorites
             )
 
@@ -207,7 +223,8 @@ fun ProfileScreen(
 
             ProfileMenuItem(
                 icon = Icons.Outlined.BookmarkBorder,
-                title = "Ma Watchlist",
+                title = stringResource(R.string.profile_menu_watchlist),
+                count = uiState.watchlistCount,
                 onClick = onNavigateToWatchlist
             )
 
@@ -215,8 +232,18 @@ fun ProfileScreen(
 
             ProfileMenuItem(
                 icon = Icons.Outlined.Visibility,
-                title = "Mes films vus",
+                title = stringResource(R.string.profile_menu_watched),
+                count = uiState.watchedCount,
                 onClick = onNavigateToWatched
+            )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+
+            ProfileMenuItem(
+                icon = Icons.Outlined.Group,
+                title = stringResource(R.string.menu_friends),
+                count = uiState.followersCount + uiState.followingCount,
+                onClick = { onNavigateToFriends(FriendsTab.FOLLOWING) }
             )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
@@ -241,11 +268,66 @@ fun ProfileScreen(
 
             CinePrimaryButton(
                 text = stringResource(R.string.profile_logout_button),
-                onClick = { viewModel.logout() }
+                onClick = { showLogoutDialog = true }
             )
 
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+
+    if (showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogoutDialog = false },
+            title = { Text(text = stringResource(R.string.profile_logout_confirm_title)) },
+            text = { Text(text = stringResource(R.string.profile_logout_confirm_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLogoutDialog = false
+                        viewModel.logout()
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.profile_logout_button),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutDialog = false }) {
+                    Text(text = stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ProfileStatBadge(
+    count: Int,
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
+) {
+    Column(
+        modifier = modifier
+            .clip(MaterialTheme.shapes.medium)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = count.toString(),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -255,6 +337,7 @@ private fun ProfileMenuItem(
     title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    count: Int? = null,
     enabled: Boolean = true
 ) {
     val contentColor = if (enabled) {
@@ -282,6 +365,19 @@ private fun ProfileMenuItem(
             color = contentColor,
             modifier = Modifier.weight(1f)
         )
+        if (count != null) {
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
