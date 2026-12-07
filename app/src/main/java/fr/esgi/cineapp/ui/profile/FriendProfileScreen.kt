@@ -84,21 +84,30 @@ fun FriendProfileScreen(
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
-                val initial = user?.username?.take(1)?.uppercase()
-                if (!initial.isNullOrBlank()) {
-                    Text(
-                        text = initial,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                if (!user?.avatarUrl.isNullOrBlank()) {
+                    coil.compose.AsyncImage(
+                        model = user.avatarUrl,
+                        contentDescription = user.username,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
                     )
                 } else {
-                    Icon(
-                        imageVector = Icons.Outlined.Person,
-                        contentDescription = null,
-                        modifier = Modifier.size(44.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    val initial = user?.username?.take(1)?.uppercase()
+                    if (!initial.isNullOrBlank()) {
+                        Text(
+                            text = initial,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Outlined.Person,
+                            contentDescription = null,
+                            modifier = Modifier.size(44.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 

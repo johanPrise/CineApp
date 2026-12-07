@@ -35,6 +35,8 @@ class FriendsViewModelTest {
         override suspend fun register(username: String, email: String, password: String): Result<User> = Result.success(User("my_uid", username))
         override suspend fun profileExists(): Result<Boolean> = Result.success(true)
         override suspend fun loadCurrentProfile(): Result<User?> = Result.success(User("my_uid", "myuser"))
+        override suspend fun updateAvatarUrl(avatarUrl: String?): Result<Unit> = Result.success(Unit)
+        override suspend fun sendPasswordResetEmail(email: String): Result<Unit> = Result.success(Unit)
         override fun logout() {}
     }
 

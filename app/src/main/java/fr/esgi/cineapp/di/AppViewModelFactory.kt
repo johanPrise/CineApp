@@ -38,16 +38,28 @@ class AppViewModelFactory(
     override fun <T : ViewModel> create(modelClass: Class<T>): T = when {
         modelClass.isAssignableFrom(AuthViewModel::class.java) -> AuthViewModel(authRepository)
         modelClass.isAssignableFrom(SessionViewModel::class.java) -> SessionViewModel(authRepository)
-        modelClass.isAssignableFrom(ProfileViewModel::class.java) -> ProfileViewModel(authRepository, followRepository)
+        modelClass.isAssignableFrom(ProfileViewModel::class.java) -> ProfileViewModel(
+            authRepository,
+            followRepository,
+            localMovieRepository,
+            reviewRepository
+        )
         modelClass.isAssignableFrom(FriendsViewModel::class.java) -> FriendsViewModel(followRepository, authRepository)
         modelClass.isAssignableFrom(FeedViewModel::class.java) -> FeedViewModel(feedRepository)
         modelClass.isAssignableFrom(HomeViewModel::class.java) -> HomeViewModel(movieRepository)
         modelClass.isAssignableFrom(SearchViewModel::class.java) -> SearchViewModel(movieRepository)
         modelClass.isAssignableFrom(CategoriesViewModel::class.java) -> CategoriesViewModel(movieRepository)
-        modelClass.isAssignableFrom(DetailsViewModel::class.java) -> DetailsViewModel(movieRepository, localMovieRepository)
+        modelClass.isAssignableFrom(DetailsViewModel::class.java) -> DetailsViewModel(
+            movieRepository,
+            localMovieRepository,
+            watchedMovieRepository
+        )
         modelClass.isAssignableFrom(FavoritesViewModel::class.java) -> FavoritesViewModel(localMovieRepository)
         modelClass.isAssignableFrom(WatchlistViewModel::class.java) -> WatchlistViewModel(localMovieRepository)
-        modelClass.isAssignableFrom(WatchedViewModel::class.java) -> WatchedViewModel(localMovieRepository)
+        modelClass.isAssignableFrom(WatchedViewModel::class.java) -> WatchedViewModel(
+            localMovieRepository,
+            watchedMovieRepository
+        )
         else -> throw IllegalArgumentException("ViewModel inconnu : ${modelClass.name}")
     } as T
 

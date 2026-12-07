@@ -20,6 +20,10 @@ data class AuthFormState(
     val password: String = "",
     val confirmPassword: String = "",
     val isLoading: Boolean = false,
+    val showForgotPasswordDialog: Boolean = false,
+    val isSendingResetEmail: Boolean = false,
+    @StringRes val resetEmailSuccessMessage: Int? = null,
+    @StringRes val resetEmailErrorRes: Int? = null,
     @StringRes val usernameError: Int? = null,
     @StringRes val emailError: Int? = null,
     @StringRes val passwordError: Int? = null,
@@ -133,6 +137,54 @@ class AuthViewModel(
                 },
                 onFailure = { e ->
                     _state.value = _state.value.withError(e)
+                }
+            )
+        }
+    }
+
+    fun openForgotPasswordDialog() {
+        _state.value = _state.value.copy(
+            showForgotPasswordDialog = true,
+            resetEmailErrorRes = null,
+            resetEmailSuccessMessage = null
+        )
+    }
+
+    fun dismissForgotPasswordDialog() {
+        _state.value = _state.value.copy(
+            showForgotPasswordDialog = false,
+            resetEmailErrorRes = null,
+            resetEmailSuccessMessage = null
+        )
+    }
+
+    fun sendPasswordResetEmail(resetEmail: String) {
+        val emailErr = AuthValidationUtils.validateEmail(resetEmail)
+        if (emailErr != null) {
+            _state.value = _state.value.copy(resetEmailErrorRes = emailErr)
+            return
+        }
+
+        _state.value = _state.value.copy(isSendingResetEmail = true, resetEmailErrorRes = null)
+
+        viewModelScope.launch {
+            authRepository.sendPasswordResetEmail(resetEmail).fold(
+                onSuccess = {
+                    _state.value = _state.value.copy(
+                        isSendingResetEmail = false,
+                        resetEmailSuccessMessage = R.string.forgot_password_success_message,
+                        resetEmailErrorRes = null
+                    )
+                },
+                onFailure = { e ->
+                    val errRes = when (e) {
+                        is AppError.NetworkError -> R.string.error_network
+                        else -> R.string.error_invalid_email_format
+                    }
+                    _state.value = _state.value.copy(
+                        isSendingResetEmail = false,
+                        resetEmailErrorRes = errRes
+                    )
                 }
             )
         }

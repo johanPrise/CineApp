@@ -20,6 +20,7 @@
     <string name="error_unknown">Une erreur est survenue, veuillez réessayer</string>
     <string name="error_session_verification">Impossible de vérifier votre session.</string>
     <string name="action_retry">Réessayer</string>
+    <string name="action_cancel">Annuler</string>
 
     <!-- Auth Screens -->
     <string name="login_title">Bienvenue !</string>
@@ -27,7 +28,12 @@
     <string name="login_email_label">Adresse email</string>
     <string name="login_password_label">Mot de passe</string>
     <string name="login_submit_button">Se connecter</string>
+    <string name="login_forgot_password_link">Mot de passe oublié ?</string>
     <string name="login_to_register_link">Pas encore de compte ? S\'inscrire</string>
+    <string name="forgot_password_dialog_title">Réinitialiser le mot de passe</string>
+    <string name="forgot_password_dialog_subtitle">Entrez votre adresse email pour recevoir un lien de réinitialisation :</string>
+    <string name="forgot_password_send_button">Envoyer le lien</string>
+    <string name="forgot_password_success_message">Un e-mail de réinitialisation a été envoyé à l\'adresse indiquée.</string>
 
     <string name="register_title">Créer un compte</string>
     <string name="register_username_label">Nom d\'utilisateur (pseudo)</string>
@@ -40,9 +46,24 @@
 
     <!-- Profile Screen -->
     <string name="profile_edit_button">Modifier mon profil</string>
+    <string name="profile_edit_dialog_title">Modifier mon profil</string>
+    <string name="profile_edit_dialog_subtitle">Entrez l\'URL d\'une image HTTPS ou choisissez un avatar prédéfini :</string>
+    <string name="profile_edit_avatar_url_label">URL de l\'image (HTTP/HTTPS)</string>
+    <string name="profile_edit_avatar_presets_title">Avatars prédéfinis</string>
+    <string name="profile_edit_avatar_remove">Supprimer l\'avatar</string>
+    <string name="profile_edit_avatar_invalid_url">URL invalide (doit commencer par http:// ou https:// et faire moins de 500 caractères)</string>
+    <string name="action_save">Enregistrer</string>
+    <string name="profile_stat_favorites">Favoris</string>
+    <string name="profile_stat_watchlist">Watchlist</string>
+    <string name="profile_stat_reviews">Avis</string>
+    <string name="profile_menu_favorites">Mes favoris</string>
+    <string name="profile_menu_watchlist">Ma Watchlist</string>
+    <string name="profile_menu_watched">Mes films vus</string>
     <string name="profile_menu_settings">Paramètres</string>
     <string name="profile_menu_about">À propos</string>
     <string name="profile_logout_button">Se déconnecter</string>
+    <string name="profile_logout_confirm_title">Se déconnecter</string>
+    <string name="profile_logout_confirm_message">Voulez-vous vraiment vous déconnecter ?</string>
 
     <!-- Navigation Drawer & Bottom Bar -->
     <string name="menu_home">Accueil</string>

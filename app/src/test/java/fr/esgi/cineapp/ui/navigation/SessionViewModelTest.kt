@@ -44,6 +44,10 @@ class SessionViewModelTest {
         override suspend fun loadCurrentProfile(): Result<User?> =
             Result.success(User("uid_1", "user"))
 
+        override suspend fun updateAvatarUrl(avatarUrl: String?): Result<Unit> = Result.success(Unit)
+
+        override suspend fun sendPasswordResetEmail(email: String): Result<Unit> = Result.success(Unit)
+
         override fun logout() {
             logoutCalled = true
             hasSession = false
