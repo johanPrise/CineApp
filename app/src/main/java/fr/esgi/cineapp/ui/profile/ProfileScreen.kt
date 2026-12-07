@@ -1,8 +1,10 @@
 package fr.esgi.cineapp.ui.profile
 
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,9 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -53,6 +53,21 @@ import fr.esgi.cineapp.ui.friends.FriendsTab
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import fr.esgi.cineapp.ui.components.CineTextField
+
+private val PRESET_AVATARS = listOf(
+    "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80",
+    "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&w=200&q=80",
+    "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80",
+    "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
+    "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=200&q=80"
+)
 
 @Composable
 fun ProfileScreen(
@@ -92,21 +107,30 @@ fun ProfileScreen(
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
-                    val initial = user?.username?.take(1)?.uppercase()
-                    if (!initial.isNullOrBlank()) {
-                        Text(
-                            text = initial,
-                            style = MaterialTheme.typography.headlineLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                    if (!user?.avatarUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = user.avatarUrl,
+                            contentDescription = user.username,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
                         )
                     } else {
-                        Icon(
-                            imageVector = Icons.Outlined.Person,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        val initial = user?.username?.take(1)?.uppercase()
+                        if (!initial.isNullOrBlank()) {
+                            Text(
+                                text = initial,
+                                style = MaterialTheme.typography.headlineLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Outlined.Person,
+                                contentDescription = null,
+                                modifier = Modifier.size(48.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
 
@@ -151,10 +175,6 @@ fun ProfileScreen(
                         label = stringResource(R.string.profile_stat_watchlist),
                         onClick = onNavigateToWatchlist
                     )
-                    ProfileStatBadge(
-                        count = uiState.reviewsCount,
-                        label = stringResource(R.string.profile_stat_reviews)
-                    )
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -197,8 +217,8 @@ fun ProfileScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             OutlinedButton(
-                onClick = { /* TODO: Modifier mon profil */ },
-                enabled = false,
+                onClick = viewModel::openEditAvatarDialog,
+                enabled = !uiState.isLoading,
                 shape = MaterialTheme.shapes.medium
             ) {
                 Icon(
@@ -246,24 +266,6 @@ fun ProfileScreen(
                 onClick = { onNavigateToFriends(FriendsTab.FOLLOWING) }
             )
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-
-            ProfileMenuItem(
-                icon = Icons.Outlined.Settings,
-                title = stringResource(R.string.profile_menu_settings),
-                onClick = { /* TODO: Paramètres */ },
-                enabled = false
-            )
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-
-            ProfileMenuItem(
-                icon = Icons.Outlined.Info,
-                title = stringResource(R.string.profile_menu_about),
-                onClick = { /* TODO: À propos */ },
-                enabled = false
-            )
-
             Spacer(modifier = Modifier.height(32.dp))
 
             CinePrimaryButton(
@@ -300,6 +302,142 @@ fun ProfileScreen(
             }
         )
     }
+
+    if (uiState.showEditAvatarDialog) {
+        EditAvatarDialog(
+            currentAvatarUrl = user?.avatarUrl,
+            isUpdating = uiState.isUpdatingAvatar,
+            errorRes = uiState.avatarErrorRes,
+            onDismiss = viewModel::dismissEditAvatarDialog,
+            onSave = viewModel::updateAvatarUrl
+        )
+    }
+}
+
+@Composable
+private fun EditAvatarDialog(
+    currentAvatarUrl: String?,
+    isUpdating: Boolean,
+    @StringRes errorRes: Int?,
+    onDismiss: () -> Unit,
+    onSave: (String?) -> Unit
+) {
+    var inputUrl by remember(currentAvatarUrl) { mutableStateOf(currentAvatarUrl.orEmpty()) }
+    var selectedUrl by remember(currentAvatarUrl) { mutableStateOf(currentAvatarUrl) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.profile_edit_dialog_title)) },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(R.string.profile_edit_dialog_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = stringResource(R.string.profile_edit_avatar_presets_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(PRESET_AVATARS) { url ->
+                        val isSelected = selectedUrl == url
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .border(
+                                    width = if (isSelected) 3.dp else 1.dp,
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                    shape = CircleShape
+                                )
+                                .clickable {
+                                    selectedUrl = url
+                                    inputUrl = url
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AsyncImage(
+                                model = url,
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                CineTextField(
+                    value = inputUrl,
+                    onValueChange = {
+                        inputUrl = it
+                        selectedUrl = it
+                    },
+                    placeholder = stringResource(R.string.profile_edit_avatar_url_label),
+                    leadingIcon = Icons.Outlined.Edit,
+                    keyboardType = KeyboardType.Uri
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                TextButton(
+                    onClick = {
+                        inputUrl = ""
+                        selectedUrl = null
+                    },
+                    modifier = Modifier.align(Alignment.End)
+                ) {
+                    Text(
+                        text = stringResource(R.string.profile_edit_avatar_remove),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+
+                errorRes?.let { err ->
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(err),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSave(selectedUrl) },
+                enabled = !isUpdating
+            ) {
+                if (isUpdating) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                } else {
+                    Text(text = stringResource(R.string.action_save))
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isUpdating
+            ) {
+                Text(text = stringResource(R.string.action_cancel))
+            }
+        }
+    )
 }
 
 @Composable

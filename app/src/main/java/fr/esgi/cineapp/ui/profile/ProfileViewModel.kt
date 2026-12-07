@@ -28,6 +28,9 @@ data class ProfileUiState(
     val watchedCount: Int = 0,
     val reviewsCount: Int = 0,
     val isLoading: Boolean = true,
+    val isUpdatingAvatar: Boolean = false,
+    val showEditAvatarDialog: Boolean = false,
+    @StringRes val avatarErrorRes: Int? = null,
     @StringRes val errorRes: Int? = null
 )
 
@@ -124,6 +127,41 @@ class ProfileViewModel(
                         _uiState.update { it.copy(reviewsCount = reviews.size) }
                     }
             }
+        }
+    }
+
+    fun openEditAvatarDialog() {
+        _uiState.update { it.copy(showEditAvatarDialog = true, avatarErrorRes = null) }
+    }
+
+    fun dismissEditAvatarDialog() {
+        _uiState.update { it.copy(showEditAvatarDialog = false, avatarErrorRes = null) }
+    }
+
+    fun updateAvatarUrl(avatarUrl: String?) {
+        val cleanUrl = avatarUrl?.trim()?.ifBlank { null }
+        if (cleanUrl != null && (cleanUrl.length > 500 || (!cleanUrl.startsWith("http://") && !cleanUrl.startsWith("https://")))) {
+            _uiState.update { it.copy(avatarErrorRes = R.string.profile_edit_avatar_invalid_url) }
+            return
+        }
+        _uiState.update { it.copy(isUpdatingAvatar = true, avatarErrorRes = null) }
+        viewModelScope.launch {
+            repo.updateAvatarUrl(cleanUrl).fold(
+                onSuccess = {
+                    _uiState.update { state ->
+                        state.copy(
+                            userProfile = state.userProfile?.copy(avatarUrl = cleanUrl),
+                            isUpdatingAvatar = false,
+                            showEditAvatarDialog = false,
+                            avatarErrorRes = null
+                        )
+                    }
+                },
+                onFailure = { e ->
+                    val errRes = if (e is AppError.NetworkError) R.string.error_network else R.string.error_unknown
+                    _uiState.update { it.copy(isUpdatingAvatar = false, avatarErrorRes = errRes) }
+                }
+            )
         }
     }
 

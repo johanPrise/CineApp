@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import fr.esgi.cineapp.data.database.MovieEntity
 import fr.esgi.cineapp.data.repository.LocalMovieRepository
 import fr.esgi.cineapp.data.repository.MovieRepository
+import fr.esgi.cineapp.data.repository.WatchedMovieRepository
 import fr.esgi.cineapp.model.Movie
+import fr.esgi.cineapp.model.MovieRef
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,7 +15,8 @@ import kotlinx.coroutines.launch
 
 class DetailsViewModel(
     private val repository: MovieRepository,
-    private val localMovieRepository: LocalMovieRepository
+    private val localMovieRepository: LocalMovieRepository,
+    private val watchedMovieRepository: WatchedMovieRepository? = null
 ) : ViewModel() {
 
     private val _movie = MutableStateFlow<Movie?>(null)
@@ -132,11 +135,19 @@ class DetailsViewModel(
                         isWatched = true
                     )
                 )
+                watchedMovieRepository?.markMovieAsWatched(
+                    MovieRef(
+                        movieId = currentMovie.id,
+                        title = currentMovie.title,
+                        posterPath = currentMovie.posterPath
+                    )
+                )
             } else {
                 localMovieRepository.toggleWatched(
                     currentMovie.id,
                     false
                 )
+                watchedMovieRepository?.unmarkMovieAsWatched(currentMovie.id)
             }
 
             _isWatched.value = newWatchedState

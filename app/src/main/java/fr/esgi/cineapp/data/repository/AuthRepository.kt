@@ -12,5 +12,7 @@ interface AuthRepository {
     suspend fun register(username: String, email: String, password: String): Result<User>
     suspend fun profileExists(): Result<Boolean>
     suspend fun loadCurrentProfile(): Result<User?>
+    suspend fun updateAvatarUrl(avatarUrl: String?): Result<Unit>
+    suspend fun sendPasswordResetEmail(email: String): Result<Unit>
     fun logout()
 }
