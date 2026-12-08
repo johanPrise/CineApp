@@ -123,4 +123,30 @@ class SessionViewModelTest {
         advanceUntilIdle()
         assertEquals(SessionState.LoggedIn, viewModel.state.value)
     }
+
+    @Test
+    fun whenLoggedOut_refreshSessionDoesNotTransitionToLoading() = runTest {
+        fakeAuth.hasSession = false
+        fakeAuth.signedInFlow.value = false
+        val viewModel = SessionViewModel(fakeAuth)
+        advanceUntilIdle()
+        assertEquals(SessionState.LoggedOut, viewModel.state.value)
+
+        fakeAuth.hasSession = true
+        fakeAuth.signedInFlow.value = true
+        assertEquals(SessionState.LoggedOut, viewModel.state.value)
+
+        advanceUntilIdle()
+        assertEquals(SessionState.LoggedIn, viewModel.state.value)
+    }
+
+    @Test
+    fun logout_cancelsPendingRefreshJob() = runTest {
+        fakeAuth.profileExistsResult = Result.success(true)
+        val viewModel = SessionViewModel(fakeAuth)
+        viewModel.logout()
+        advanceUntilIdle()
+
+        assertEquals(SessionState.LoggedOut, viewModel.state.value)
+    }
 }
