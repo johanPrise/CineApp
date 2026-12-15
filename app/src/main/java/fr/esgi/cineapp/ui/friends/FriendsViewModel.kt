@@ -223,6 +223,7 @@ class FriendsViewModel(
 
     fun toggleFollow(targetUserId: String) {
         val currentlyFollowing = _followingIds.value.contains(targetUserId)
+        val previousFollowingUsers = _followingUsers.value
         viewModelScope.launch {
             if (currentlyFollowing) {
                 _followingIds.value -= targetUserId
@@ -240,6 +241,7 @@ class FriendsViewModel(
             result.onFailure {
                 if (currentlyFollowing) {
                     _followingIds.value += targetUserId
+                    _followingUsers.value = previousFollowingUsers
                 } else {
                     _followingIds.value -= targetUserId
                 }

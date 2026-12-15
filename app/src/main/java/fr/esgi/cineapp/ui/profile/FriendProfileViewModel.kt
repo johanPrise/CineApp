@@ -79,7 +79,7 @@ class FriendProfileViewModel(
             observeCanViewWall()
         ) { profileResult, followers, following, canView ->
             FriendProfileHeaderData(
-                userProfile = profileResult.getOrNull(),
+                userProfile = profileResult.getOrThrow(),
                 isOwnProfile = isOwnProfile,
                 isFollowing = canView && !isOwnProfile,
                 followersCount = followers.size,

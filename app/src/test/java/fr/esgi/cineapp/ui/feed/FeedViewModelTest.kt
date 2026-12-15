@@ -130,6 +130,35 @@ class FeedViewModelTest {
     }
 
     @Test
+    fun onResumed_doesNotRefreshWhileRefreshIsInFlight() = runTest {
+        val refreshGate = CompletableDeferred<Result<List<FeedItem>>>()
+        fakeRepository.handler = {
+            if (fakeRepository.callCount == 2) {
+                refreshGate.await()
+            } else {
+                Result.success(listOf(sampleItem()))
+            }
+        }
+        val viewModel = FeedViewModel(fakeRepository)
+        advanceUntilIdle()
+
+        viewModel.onResumed()
+        viewModel.onResumed()
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(2, fakeRepository.callCount)
+
+        viewModel.onResumed()
+        testDispatcher.scheduler.runCurrent()
+        assertEquals(2, fakeRepository.callCount)
+
+        refreshGate.complete(Result.success(listOf(sampleItem(movieId = 99))))
+        advanceUntilIdle()
+        assertEquals(listOf(99), (viewModel.uiState.value as FeedUiState.Success).items.map {
+            it.watchedMovie.movieId
+        })
+    }
+
+    @Test
     fun refresh_cancelsPreviousInFlightLoadAndPreventsStaleOverwrite() = runTest {
         val firstCallGate = CompletableDeferred<Result<List<FeedItem>>>()
         val secondItem = sampleItem(movieId = 99, title = "Interstellar")
@@ -176,5 +205,25 @@ class FeedViewModelTest {
 
         viewModel.dismissRefreshError()
         assertNull((viewModel.uiState.value as FeedUiState.Success).refreshErrorRes)
+    }
+
+    @Test
+    fun dismissRefreshError_withoutRefreshErrorOrSuccessState_keepsCurrentState() = runTest {
+        fakeRepository.handler = { Result.failure(AppError.NetworkError()) }
+        val viewModel = FeedViewModel(fakeRepository)
+        advanceUntilIdle()
+
+        val errorState = viewModel.uiState.value
+        viewModel.dismissRefreshError()
+        assertEquals(errorState, viewModel.uiState.value)
+
+        val items = listOf(sampleItem())
+        fakeRepository.handler = { Result.success(items) }
+        viewModel.loadFeed()
+        advanceUntilIdle()
+        val successState = viewModel.uiState.value
+
+        viewModel.dismissRefreshError()
+        assertEquals(successState, viewModel.uiState.value)
     }
 }
