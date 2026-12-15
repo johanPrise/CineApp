@@ -4,6 +4,7 @@ import fr.esgi.cineapp.model.FeedItem
 import fr.esgi.cineapp.model.User
 import fr.esgi.cineapp.model.WatchedMovie
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -79,6 +80,42 @@ class FeedMergerTest {
 
         // L'item de Bob à 50L est coupé car il est plus ancien que le cutoff de la source tronquée d'Alice (100L)
         assertTrue(merged.none { it.author.id == "bob" })
+    }
+
+    @Test
+    fun mergeAndSortFeedItems_multipleTruncatedSources_usesOldestCutoff() {
+        val alice = User(id = "alice", username = "alice")
+        val bob = User(id = "bob", username = "bob")
+        val carol = User(id = "carol", username = "carol")
+        val dave = User(id = "dave", username = "dave")
+        val aliceItems = (1..10).map { i ->
+            FeedItem(
+                WatchedMovie(id = "$i", userId = "alice", movieId = i, watchedAt = 210L - i * 10L),
+                alice
+            )
+        }
+        val bobItems = (11..20).map { i ->
+            FeedItem(
+                WatchedMovie(id = "$i", userId = "bob", movieId = i, watchedAt = 360L - i * 10L),
+                bob
+            )
+        }
+        val carolItem = FeedItem(
+            WatchedMovie(id = "21", userId = "carol", movieId = 21, watchedAt = 120L),
+            carol
+        )
+        val daveItem = FeedItem(
+            WatchedMovie(id = "22", userId = "dave", movieId = 22, watchedAt = 100L),
+            dave
+        )
+
+        val merged = FeedMerger.mergeAndSortFeedItems(
+            listOf(aliceItems, bobItems, listOf(carolItem), listOf(daveItem)),
+            limit = 30
+        )
+
+        assertTrue(merged.contains(carolItem))
+        assertFalse(merged.contains(daveItem))
     }
 
     @Test

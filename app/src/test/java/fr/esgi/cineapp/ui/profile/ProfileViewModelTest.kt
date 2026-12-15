@@ -54,10 +54,11 @@ class ProfileViewModelTest {
             }
         }
         var updatedAvatarUrl: String? = null
-        var shouldFailUpdateAvatar = false
+        var avatarUpdateFailure: Throwable? = null
         override suspend fun updateAvatarUrl(avatarUrl: String?): Result<Unit> {
-            return if (shouldFailUpdateAvatar) {
-                Result.failure(AppError.NetworkError())
+            val failure = avatarUpdateFailure
+            return if (failure != null) {
+                Result.failure(failure)
             } else {
                 updatedAvatarUrl = avatarUrl
                 Result.success(Unit)
@@ -222,5 +223,29 @@ class ProfileViewModelTest {
 
         assertEquals(R.string.profile_edit_avatar_invalid_url, state.avatarErrorRes)
         assertNull(fakeAuth.updatedAvatarUrl)
+    }
+
+    @Test
+    fun updateAvatarUrl_repositoryFailuresStopLoadingAndKeepDialogOpen() = runTest {
+        val viewModel = ProfileViewModel(fakeAuth, fakeFollow, localMovieRepository, fakeReviewRepository)
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+        viewModel.openEditAvatarDialog()
+
+        fakeAuth.avatarUpdateFailure = AppError.NetworkError()
+        viewModel.updateAvatarUrl("https://example.com/avatar.jpg")
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isUpdatingAvatar)
+        assertTrue(viewModel.uiState.value.showEditAvatarDialog)
+        assertEquals(R.string.error_network, viewModel.uiState.value.avatarErrorRes)
+
+        fakeAuth.avatarUpdateFailure = IllegalStateException("write failed")
+        viewModel.updateAvatarUrl("https://example.com/avatar.jpg")
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isUpdatingAvatar)
+        assertTrue(viewModel.uiState.value.showEditAvatarDialog)
+        assertEquals(R.string.error_unknown, viewModel.uiState.value.avatarErrorRes)
     }
 }

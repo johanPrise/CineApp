@@ -1,5 +1,6 @@
 package fr.esgi.cineapp.viewmodel
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.esgi.cineapp.data.database.MovieEntity
@@ -8,6 +9,7 @@ import fr.esgi.cineapp.data.repository.MovieRepository
 import fr.esgi.cineapp.data.repository.WatchedMovieRepository
 import fr.esgi.cineapp.model.Movie
 import fr.esgi.cineapp.model.MovieRef
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,6 +38,14 @@ class DetailsViewModel(
 
     private val _isInWatchlist = MutableStateFlow(false)
     val isInWatchlist: StateFlow<Boolean> = _isInWatchlist.asStateFlow()
+
+    @StringRes
+    private val _watchedSyncErrorRes = MutableStateFlow<Int?>(null)
+    val watchedSyncErrorRes: StateFlow<Int?> = _watchedSyncErrorRes.asStateFlow()
+
+    fun dismissWatchedSyncError() {
+        _watchedSyncErrorRes.value = null
+    }
 
     fun loadMovieDetails(movieId: Int) {
         viewModelScope.launch {
@@ -122,6 +132,7 @@ class DetailsViewModel(
         val currentMovie = _movie.value ?: return
 
         viewModelScope.launch {
+            _watchedSyncErrorRes.value = null
             val newWatchedState = !_isWatched.value
 
             if (newWatchedState) {
@@ -141,13 +152,18 @@ class DetailsViewModel(
                         title = currentMovie.title,
                         posterPath = currentMovie.posterPath
                     )
-                )
+                )?.exceptionOrNull()?.let { error ->
+                    _watchedSyncErrorRes.value = error.toSyncErrorRes()
+                }
             } else {
                 localMovieRepository.toggleWatched(
                     currentMovie.id,
                     false
                 )
                 watchedMovieRepository?.unmarkMovieAsWatched(currentMovie.id)
+                    ?.exceptionOrNull()?.let { error ->
+                        _watchedSyncErrorRes.value = error.toSyncErrorRes()
+                    }
             }
 
             _isWatched.value = newWatchedState

@@ -152,6 +152,46 @@ class FriendsViewModelTest {
     }
 
     @Test
+    fun toggleFollow_successAddsThenRemovesFollowingUser() = runTest {
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        val targetId = "uid_alice"
+
+        viewModel.toggleFollow(targetId)
+        advanceUntilIdle()
+
+        assertTrue(targetId in viewModel.uiState.value.followingIds)
+        assertEquals(listOf(targetId), viewModel.uiState.value.followingUsers.map { it.id })
+        assertEquals(null, viewModel.uiState.value.actionErrorRes)
+
+        viewModel.toggleFollow(targetId)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.followingIds.isEmpty())
+        assertTrue(viewModel.uiState.value.followingUsers.isEmpty())
+    }
+
+    @Test
+    fun toggleUnfollow_failureRestoresUserAndCanDismissError() = runTest {
+        val targetId = "uid_alice"
+        fakeFollow.followingIdsFlow.value = listOf(targetId)
+        fakeFollow.shouldFailFollow = true
+        val viewModel = FriendsViewModel(fakeFollow, fakeAuth)
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+
+        viewModel.toggleFollow(targetId)
+        advanceUntilIdle()
+
+        assertTrue(targetId in viewModel.uiState.value.followingIds)
+        assertEquals(listOf(targetId), viewModel.uiState.value.followingUsers.map { it.id })
+        assertEquals(R.string.error_network, viewModel.uiState.value.actionErrorRes)
+
+        viewModel.dismissActionError()
+        advanceUntilIdle()
+        assertEquals(null, viewModel.uiState.value.actionErrorRes)
+    }
+
+    @Test
     fun emptySocialLists_completesLoadingInsteadOfSpinningForever() = runTest {
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()

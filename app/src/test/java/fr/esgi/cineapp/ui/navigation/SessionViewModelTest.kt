@@ -3,6 +3,8 @@ package fr.esgi.cineapp.ui.navigation
 import fr.esgi.cineapp.data.repository.AuthRepository
 import fr.esgi.cineapp.model.AppError
 import fr.esgi.cineapp.model.User
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +33,8 @@ class SessionViewModelTest {
         override val isSignedIn: Flow<Boolean> = signedInFlow
 
         var profileExistsResult: Result<Boolean> = Result.success(true)
+        var pendingProfileExists: CompletableDeferred<Result<Boolean>>? = null
+        var profileExistsCancelled = false
         var logoutCalled = false
 
         override suspend fun login(email: String, password: String): Result<User> =
@@ -39,7 +43,15 @@ class SessionViewModelTest {
         override suspend fun register(username: String, email: String, password: String): Result<User> =
             Result.success(User("uid_1", username))
 
-        override suspend fun profileExists(): Result<Boolean> = profileExistsResult
+        override suspend fun profileExists(): Result<Boolean> {
+            val pending = pendingProfileExists ?: return profileExistsResult
+            return try {
+                pending.await()
+            } catch (error: CancellationException) {
+                profileExistsCancelled = true
+                throw error
+            }
+        }
 
         override suspend fun loadCurrentProfile(): Result<User?> =
             Result.success(User("uid_1", "user"))
@@ -142,11 +154,16 @@ class SessionViewModelTest {
 
     @Test
     fun logout_cancelsPendingRefreshJob() = runTest {
-        fakeAuth.profileExistsResult = Result.success(true)
+        fakeAuth.pendingProfileExists = CompletableDeferred()
         val viewModel = SessionViewModel(fakeAuth)
+        advanceUntilIdle()
+
+        assertEquals(SessionState.Loading, viewModel.state.value)
         viewModel.logout()
         advanceUntilIdle()
 
+        assertTrue(fakeAuth.logoutCalled)
+        assertTrue(fakeAuth.profileExistsCancelled)
         assertEquals(SessionState.LoggedOut, viewModel.state.value)
     }
 }

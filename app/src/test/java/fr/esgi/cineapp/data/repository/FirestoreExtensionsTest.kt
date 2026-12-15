@@ -1,11 +1,32 @@
 package fr.esgi.cineapp.data.repository
 
 import com.google.firebase.Timestamp
+import fr.esgi.cineapp.model.AppError
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.util.Date
 
 class FirestoreExtensionsTest {
+
+    @Test
+    fun requireNonBlankId_returnsOriginalValueAndRejectsBlank() {
+        assertEquals(" uid ", requireNonBlankId(" uid "))
+        assertThrows(AppError.NotFound::class.java) {
+            requireNonBlankId("   ")
+        }
+    }
+
+    @Test
+    fun requirePositiveMovieId_returnsPositiveValueAndRejectsNonPositive() {
+        assertEquals(42, requirePositiveMovieId(42))
+        assertThrows(AppError.NotFound::class.java) {
+            requirePositiveMovieId(0)
+        }
+        assertThrows(AppError.NotFound::class.java) {
+            requirePositiveMovieId(-1)
+        }
+    }
 
     @Test
     fun toTimestampMillisOrZero_convertsTimestamp() {

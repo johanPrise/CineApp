@@ -35,6 +35,23 @@ class SocialInputValidatorTest {
     }
 
     @Test
+    fun validateWatchedInput_blankOrMissingPosterPath_normalizesToNull() {
+        val blankPoster = SocialInputValidator.validateWatchedInput(
+            validMovie(posterPath = "   "),
+            rating = null,
+            review = null
+        )
+        val missingPoster = SocialInputValidator.validateWatchedInput(
+            validMovie(posterPath = null),
+            rating = null,
+            review = null
+        )
+
+        assertEquals(null, blankPoster?.movie?.posterPath)
+        assertEquals(null, missingPoster?.movie?.posterPath)
+    }
+
+    @Test
     fun validateWatchedInput_acceptsBoundaryRatings() {
         val min = SocialInputValidator.validateWatchedInput(validMovie(), SocialInputValidator.MIN_RATING, null)
         val max = SocialInputValidator.validateWatchedInput(validMovie(), SocialInputValidator.MAX_RATING, null)

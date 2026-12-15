@@ -187,12 +187,18 @@ L'APK généré se trouvera dans : `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## 🧪 Tests
 
-Le projet inclut une suite de tests unitaires couvrant la logique métier des ViewModels et des Repositories :
+Les tests automatisés actuels sont des tests JVM : ils couvrent la logique des ViewModels, repositories, pagination et intercepteurs réseau. Ils ne testent pas directement l’interface Compose, Room sur Android ni les échanges avec Firebase.
 
 ```bash
-# Exécuter l'ensemble des tests unitaires
-./gradlew test
+# Exécuter les tests unitaires
+./gradlew :app:testDebugUnitTest
+
+# Exécuter les tests unitaires et générer leur rapport de couverture
+./gradlew :app:createDebugUnitTestCoverageReport
 ```
+
+Le rapport couvre uniquement le code exécuté par les tests JVM; il ne mesure pas directement les écrans Android ni les intégrations Room/Firebase. Ces éléments doivent être vérifiés manuellement s’ils sont importants pour la démonstration.
+La couverture mesure l’exécution du code, pas la qualité des assertions.
 
 ---
 
