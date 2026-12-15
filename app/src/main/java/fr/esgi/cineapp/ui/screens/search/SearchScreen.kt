@@ -16,11 +16,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,16 +28,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import fr.esgi.cineapp.model.Movie
 import fr.esgi.cineapp.ui.components.MoviePoster
-import fr.esgi.cineapp.ui.theme.CineBackground
-import fr.esgi.cineapp.ui.theme.CinePrimary
-import fr.esgi.cineapp.ui.theme.CineSurface
-import fr.esgi.cineapp.ui.theme.CineTextPrimary
-import fr.esgi.cineapp.ui.theme.CineTextSecondary
 import fr.esgi.cineapp.viewmodel.SearchViewModel
 
 @Composable
@@ -46,20 +41,20 @@ fun SearchScreen(
     modifier: Modifier = Modifier,
     onMovieClick: (Int) -> Unit = {}
 ) {
-    val query by viewModel.query.collectAsState()
+    val query by viewModel.query.collectAsStateWithLifecycle()
     val movies = viewModel.searchResults.collectAsLazyPagingItems()
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(CineBackground)
+            .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 20.dp)
     ) {
         Spacer(Modifier.height(24.dp))
 
         Text(
             text = "Recherche",
-            color = CineTextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold
         )
@@ -68,7 +63,7 @@ fun SearchScreen(
 
         Text(
             text = "Trouvez votre prochain film préféré.",
-            color = CineTextSecondary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 14.sp
         )
 
@@ -79,16 +74,16 @@ fun SearchScreen(
             onValueChange = viewModel::updateQuery,
             modifier = Modifier.fillMaxWidth(),
             placeholder = {
-                Text("Rechercher un film...", color = CineTextSecondary)
+                Text("Rechercher un film...", color = MaterialTheme.colorScheme.onSurfaceVariant)
             },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = CineTextPrimary,
-                unfocusedTextColor = CineTextPrimary,
-                focusedBorderColor = CinePrimary,
-                unfocusedBorderColor = CineSurface,
-                cursorColor = CinePrimary
+                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                cursorColor = MaterialTheme.colorScheme.primary
             )
         )
 
@@ -102,7 +97,7 @@ fun SearchScreen(
                 ) {
                     Text(
                         "Recherchez un film pour commencer.",
-                        color = CineTextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -112,7 +107,7 @@ fun SearchScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = CinePrimary)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
             }
 
@@ -123,7 +118,7 @@ fun SearchScreen(
                 ) {
                     Text(
                         "Impossible de charger les résultats. Vérifiez votre connexion.",
-                        color = CineTextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -135,7 +130,7 @@ fun SearchScreen(
                 ) {
                     Text(
                         "Aucun film trouvé.",
-                        color = CineTextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -167,7 +162,7 @@ fun SearchScreen(
                                     .padding(16.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                CircularProgressIndicator(color = CinePrimary)
+                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
@@ -186,7 +181,7 @@ private fun SearchMovieItem(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                color = CineSurface,
+                color = MaterialTheme.colorScheme.surfaceVariant,
                 shape = RoundedCornerShape(14.dp)
             )
             .clickable(onClick = onClick)
@@ -207,7 +202,7 @@ private fun SearchMovieItem(
         ) {
             Text(
                 text = movie.title,
-                color = CineTextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp
             )
@@ -216,7 +211,7 @@ private fun SearchMovieItem(
 
             Text(
                 text = movie.releaseDate?.take(4) ?: "Date inconnue",
-                color = CineTextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp
             )
 
@@ -225,7 +220,7 @@ private fun SearchMovieItem(
             val locale = LocalConfiguration.current.locales[0]
             Text(
                 text = "★ ${String.format(locale, "%.1f", movie.voteAverage)}/10",
-                color = CinePrimary,
+                color = MaterialTheme.colorScheme.primary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -236,7 +231,7 @@ private fun SearchMovieItem(
                 text = movie.overview.ifBlank {
                     "Aucune description disponible."
                 },
-                color = Color.LightGray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
                 maxLines = 3
             )

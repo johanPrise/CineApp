@@ -12,13 +12,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -26,10 +26,6 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import fr.esgi.cineapp.model.Movie
 import fr.esgi.cineapp.ui.components.MoviePoster
-import fr.esgi.cineapp.ui.theme.CineBackground
-import fr.esgi.cineapp.ui.theme.CinePrimary
-import fr.esgi.cineapp.ui.theme.CineTextPrimary
-import fr.esgi.cineapp.ui.theme.CineTextSecondary
 import fr.esgi.cineapp.viewmodel.CategoriesViewModel
 
 @Composable
@@ -49,12 +45,12 @@ fun GenreMoviesScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(CineBackground)
+            .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 16.dp)
     ) {
         Text(
             text = genreName,
-            color = CineTextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 24.dp, bottom = 16.dp)
         )
@@ -63,14 +59,14 @@ fun GenreMoviesScreen(
             movies.loadState.refresh is LoadState.Loading -> {
                 CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.CenterHorizontally),
-                    color = CinePrimary
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
             movies.loadState.refresh is LoadState.Error -> {
                 Text(
                     text = "Impossible de charger les films.",
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.error
                 )
             }
 
@@ -78,7 +74,7 @@ fun GenreMoviesScreen(
                     movies.loadState.refresh is LoadState.NotLoading -> {
                 Text(
                     text = "Aucun film trouvé.",
-                    color = CineTextSecondary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -104,7 +100,7 @@ fun GenreMoviesScreen(
                     if (movies.loadState.append is LoadState.Loading) {
                         item {
                             CircularProgressIndicator(
-                                color = CinePrimary
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                     }
@@ -133,7 +129,7 @@ private fun GenreMovieCard(
 
         Text(
             text = movie.title,
-            color = CineTextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             modifier = Modifier.padding(top = 8.dp)
@@ -142,7 +138,7 @@ private fun GenreMovieCard(
         val locale = LocalConfiguration.current.locales[0]
         Text(
             text = "★ ${String.format(locale, "%.1f", movie.voteAverage)}",
-            color = CineTextSecondary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
         )
     }

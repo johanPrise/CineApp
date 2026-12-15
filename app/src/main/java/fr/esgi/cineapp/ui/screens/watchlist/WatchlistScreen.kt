@@ -15,13 +15,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.esgi.cineapp.data.database.MovieEntity
 import fr.esgi.cineapp.model.Movie
 import fr.esgi.cineapp.ui.components.MoviePoster
@@ -32,7 +31,7 @@ fun WatchlistScreen(
     viewModel: WatchlistViewModel,
     onMovieClick: (Int) -> Unit = {}
 ) {
-    val watchlist by viewModel.watchlist.collectAsState()
+    val watchlist by viewModel.watchlist.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -122,7 +121,7 @@ private fun WatchlistMovieCard(
             ) {
                 Text(
                     text = "Retirer de ma Watchlist",
-                    color = Color.Red,
+                    color = MaterialTheme.colorScheme.error,
                     fontSize = 12.sp
                 )
             }

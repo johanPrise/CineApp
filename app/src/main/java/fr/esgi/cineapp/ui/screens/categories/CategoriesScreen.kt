@@ -17,18 +17,12 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import fr.esgi.cineapp.ui.theme.CineBackground
-import fr.esgi.cineapp.ui.theme.CinePrimary
-import fr.esgi.cineapp.ui.theme.CineSurface
-import fr.esgi.cineapp.ui.theme.CineTextPrimary
-import fr.esgi.cineapp.ui.theme.CineTextSecondary
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.esgi.cineapp.viewmodel.CategoriesViewModel
 
 @Composable
@@ -37,27 +31,27 @@ fun CategoriesScreen(
     modifier: Modifier = Modifier,
     onGenreClick: (Int, String) -> Unit = { _, _ -> }
 ) {
-    val genres by viewModel.genres.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
-    val error by viewModel.error.collectAsState()
+    val genres by viewModel.genres.collectAsStateWithLifecycle()
+    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val error by viewModel.error.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(CineBackground)
+            .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 16.dp)
     ) {
         Text(
             text = "Catégories",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            color = CineTextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(top = 24.dp, bottom = 8.dp)
         )
 
         Text(
             text = "Explore les films par genre",
-            color = CineTextSecondary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 24.dp)
         )
 
@@ -67,7 +61,7 @@ fun CategoriesScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = CinePrimary)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
             }
 
@@ -78,7 +72,7 @@ fun CategoriesScreen(
                 ) {
                     Text(
                         text = error ?: "Une erreur est survenue",
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
             }
@@ -90,7 +84,7 @@ fun CategoriesScreen(
                 ) {
                     Text(
                         text = "Aucune catégorie disponible",
-                        color = CineTextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -111,7 +105,7 @@ fun CategoriesScreen(
                                     onGenreClick(genre.id, genre.name)
                                 }
                                 .background(
-                                    color = CineSurface,
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
                                     shape = RoundedCornerShape(14.dp)
                                 )
                                 .padding(20.dp),
@@ -119,7 +113,7 @@ fun CategoriesScreen(
                         ) {
                             Text(
                                 text = genre.name,
-                                color = CineTextPrimary,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
