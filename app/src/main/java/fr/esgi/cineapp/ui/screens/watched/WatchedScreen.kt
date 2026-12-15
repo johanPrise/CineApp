@@ -15,12 +15,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.esgi.cineapp.data.database.MovieEntity
 import fr.esgi.cineapp.model.Movie
 import fr.esgi.cineapp.ui.components.MoviePoster
@@ -31,7 +32,8 @@ fun WatchedScreen(
     viewModel: WatchedViewModel,
     onMovieClick: (Int) -> Unit = {}
 ) {
-    val watchedMovies by viewModel.watchedMovies.collectAsState()
+    val watchedMovies by viewModel.watchedMovies.collectAsStateWithLifecycle()
+    val syncErrorRes by viewModel.syncErrorRes.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -45,6 +47,14 @@ fun WatchedScreen(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(vertical = 20.dp)
         )
+
+        syncErrorRes?.let { errorRes ->
+            Text(
+                text = stringResource(errorRes),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+        }
 
         if (watchedMovies.isEmpty()) {
             Text(

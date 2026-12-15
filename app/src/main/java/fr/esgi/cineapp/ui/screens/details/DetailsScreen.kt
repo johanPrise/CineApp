@@ -20,16 +20,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import fr.esgi.cineapp.data.mapper.bestTrailer
 import fr.esgi.cineapp.viewmodel.DetailsViewModel
@@ -41,12 +42,13 @@ fun DetailsScreen(
     viewModel: DetailsViewModel,
     modifier: Modifier = Modifier
 ) {
-    val movie by viewModel.movie.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
-    val error by viewModel.error.collectAsState()
-    val isFavorite by viewModel.isFavorite.collectAsState()
-    val isInWatchlist by viewModel.isInWatchlist.collectAsState()
-    val isWatched by viewModel.isWatched.collectAsState()
+    val movie by viewModel.movie.collectAsStateWithLifecycle()
+    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val error by viewModel.error.collectAsStateWithLifecycle()
+    val isFavorite by viewModel.isFavorite.collectAsStateWithLifecycle()
+    val isInWatchlist by viewModel.isInWatchlist.collectAsStateWithLifecycle()
+    val isWatched by viewModel.isWatched.collectAsStateWithLifecycle()
+    val watchedSyncErrorRes by viewModel.watchedSyncErrorRes.collectAsStateWithLifecycle()
 
     LaunchedEffect(movieId) {
         viewModel.loadMovieDetails(movieId)
@@ -178,6 +180,14 @@ fun DetailsScreen(
                                 } else {
                                     "✓ Marquer comme vu"
                                 }
+                            )
+                        }
+
+                        watchedSyncErrorRes?.let { errorRes ->
+                            Text(
+                                text = stringResource(errorRes),
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(top = 8.dp)
                             )
                         }
 
