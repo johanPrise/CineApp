@@ -54,6 +54,8 @@ class FriendProfileViewModelTest {
         var profileFailure: Throwable? = null
         var profileGate: CompletableDeferred<Result<User?>>? = null
         var profileCalls = 0
+        var followCalls = 0
+        var unfollowCalls = 0
         val followingIdsFlow = MutableStateFlow<List<String>>(emptyList())
         val followerIdsFlow = MutableStateFlow<List<String>>(emptyList())
 
@@ -65,11 +67,13 @@ class FriendProfileViewModelTest {
             return Result.success(User(userId, "user_$userId"))
         }
         override suspend fun followUser(targetUserId: String): Result<Unit> {
+            followCalls++
             if (shouldFailFollow) return Result.failure(AppError.NetworkError())
             followingIdsFlow.value += targetUserId
             return Result.success(Unit)
         }
         override suspend fun unfollowUser(targetUserId: String): Result<Unit> {
+            unfollowCalls++
             if (shouldFailFollow) return Result.failure(AppError.NetworkError())
             followingIdsFlow.value -= targetUserId
             return Result.success(Unit)
@@ -265,5 +269,33 @@ class FriendProfileViewModelTest {
         viewModel.dismissActionError()
         advanceUntilIdle()
         assertNull(viewModel.uiState.value.actionErrorRes)
+    }
+
+    @Test
+    fun profileLoadFailure_preservesRelationshipStateAndAllowsUnfollow() = runTest {
+        fakeFollow.followingIdsFlow.value = listOf("friend_id")
+        fakeFollow.followerIdsFlow.value = listOf("my_uid", "other_uid")
+        fakeFollow.profileFailure = AppError.NetworkError()
+
+        val viewModel = FriendProfileViewModel("friend_id", fakeFollow, fakeWatchedMovie, fakeAuth)
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+
+        val header = viewModel.uiState.value.header
+        assertNull(header.userProfile)
+        assertEquals(R.string.error_network, header.errorRes)
+        assertTrue(header.isFollowing)
+        assertEquals(2, header.followersCount)
+        assertEquals(1, header.followingCount)
+        assertTrue(viewModel.uiState.value.watchedMoviesState is WatchedMoviesUiState.Unlocked)
+
+        viewModel.toggleFollow()
+        advanceUntilIdle()
+
+        assertEquals(0, fakeFollow.followCalls)
+        assertEquals(1, fakeFollow.unfollowCalls)
+        assertFalse(viewModel.uiState.value.header.isFollowing)
+        assertEquals(WatchedMoviesUiState.Locked, viewModel.uiState.value.watchedMoviesState)
+        assertEquals(R.string.error_network, viewModel.uiState.value.header.errorRes)
     }
 }
