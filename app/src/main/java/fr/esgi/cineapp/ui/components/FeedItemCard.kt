@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import fr.esgi.cineapp.model.User
 import fr.esgi.cineapp.model.WatchedMovie
-import fr.esgi.cineapp.ui.theme.CineGold
 import fr.esgi.cineapp.util.TmdbImage
 
 @Composable
@@ -51,7 +50,7 @@ fun FeedItemCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(
@@ -177,7 +176,7 @@ fun FeedItemCard(
                             Icon(
                                 imageVector = Icons.Filled.Star,
                                 contentDescription = null,
-                                tint = CineGold,
+                                tint = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
@@ -185,7 +184,7 @@ fun FeedItemCard(
                                 text = "%.1f / 5.0".format(rating),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold,
-                                color = CineGold
+                                color = MaterialTheme.colorScheme.tertiary
                             )
                         }
                     }

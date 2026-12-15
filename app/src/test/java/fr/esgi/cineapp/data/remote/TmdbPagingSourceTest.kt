@@ -45,7 +45,7 @@ class TmdbPagingSourceTest {
 
     @Test
     fun load_doesNotRequestPagesAboveTmdbLimit() = runTest {
-        val source = TmdbPagingSource {
+        val source = TmdbPagingSource<String> {
             PagedResponseDto(results = emptyList(), totalPages = 800)
         }
 

@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -73,17 +74,19 @@ class FriendProfileViewModel(
 
     private val headerFlow: Flow<FriendProfileHeaderData> = retryTrigger.flatMapLatest {
         combine(
-            flowOf(followRepository.getUserProfile(targetUserId)),
+            flow { emit(followRepository.getUserProfile(targetUserId)) }
+                .catch { emit(Result.failure(it)) },
             followRepository.observeFollowerIds(targetUserId),
             followRepository.observeFollowingIds(targetUserId),
             observeCanViewWall()
         ) { profileResult, followers, following, canView ->
             FriendProfileHeaderData(
-                userProfile = profileResult.getOrThrow(),
+                userProfile = profileResult.getOrNull(),
                 isOwnProfile = isOwnProfile,
                 isFollowing = canView && !isOwnProfile,
                 followersCount = followers.size,
-                followingCount = following.size
+                followingCount = following.size,
+                errorRes = if (profileResult.isFailure) R.string.error_network else null
             )
         }.catch {
             emit(FriendProfileHeaderData(isOwnProfile = isOwnProfile, errorRes = R.string.error_network))

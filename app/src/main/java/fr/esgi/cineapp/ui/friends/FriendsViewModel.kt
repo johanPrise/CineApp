@@ -241,7 +241,9 @@ class FriendsViewModel(
             result.onFailure {
                 if (currentlyFollowing) {
                     _followingIds.value += targetUserId
-                    _followingUsers.value = previousFollowingUsers
+                    _followingUsers.value = (
+                            _followingUsers.value + previousFollowingUsers.filter { it.id == targetUserId }
+                            ).distinctBy { it.id }
                 } else {
                     _followingIds.value -= targetUserId
                 }

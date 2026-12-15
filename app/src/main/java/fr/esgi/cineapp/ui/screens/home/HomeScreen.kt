@@ -33,7 +33,6 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import fr.esgi.cineapp.model.Movie
 import fr.esgi.cineapp.ui.components.MoviePoster
 import fr.esgi.cineapp.ui.theme.CineAppTheme
-import fr.esgi.cineapp.ui.theme.CineGold
 import fr.esgi.cineapp.viewmodel.HomeViewModel
 
 @Composable
@@ -273,7 +272,7 @@ private fun MovieCard(
                 val locale = LocalConfiguration.current.locales[0]
                 Text(
                     text = "★ ${String.format(locale, "%.1f", movie.voteAverage)}/10",
-                    color = CineGold,
+                    color = MaterialTheme.colorScheme.tertiary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
                 )

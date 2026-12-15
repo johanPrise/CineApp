@@ -2,7 +2,6 @@ package fr.esgi.cineapp.ui.screens.details
 
 import android.content.Intent
 import androidx.core.net.toUri
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,13 +13,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -49,17 +52,34 @@ fun DetailsScreen(
     val isInWatchlist by viewModel.isInWatchlist.collectAsStateWithLifecycle()
     val isWatched by viewModel.isWatched.collectAsStateWithLifecycle()
     val watchedSyncErrorRes by viewModel.watchedSyncErrorRes.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(movieId) {
         viewModel.loadMovieDetails(movieId)
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentAlignment = Alignment.Center
-    ) {
+    val watchedSyncErrorText = watchedSyncErrorRes?.let { stringResource(it) }
+    LaunchedEffect(watchedSyncErrorText) {
+        if (watchedSyncErrorText != null) {
+            snackbarHostState.showSnackbar(
+                message = watchedSyncErrorText,
+                withDismissAction = true
+            )
+            viewModel.dismissWatchedSyncError()
+        }
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = MaterialTheme.colorScheme.background
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentAlignment = Alignment.Center
+        ) {
         when {
             isLoading -> CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
 
@@ -183,14 +203,6 @@ fun DetailsScreen(
                             )
                         }
 
-                        watchedSyncErrorRes?.let { errorRes ->
-                            Text(
-                                text = stringResource(errorRes),
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.padding(top = 8.dp)
-                            )
-                        }
-
                         Spacer(modifier = Modifier.height(20.dp))
 
                         Text(
@@ -254,6 +266,7 @@ fun DetailsScreen(
 
                 }
             }
+        }
         }
     }
 }

@@ -27,22 +27,22 @@ private val CineDarkColorScheme = darkColorScheme(
 )
 
 private val CineLightColorScheme = lightColorScheme(
-    primary = CinePrimary,
+    primary = Color(0xFFC62828),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFFFDAD9),
     onPrimaryContainer = Color(0xFF410002),
-    secondary = CinePrimary,
+    secondary = Color(0xFFC62828),
     onSecondary = Color.White,
-    background = Color(0xFFFFFBFF),
+    background = Color(0xFFF3F3F7),
     onBackground = Color(0xFF1C1B1F),
-    surface = Color(0xFFFFFBFF),
+    surface = Color(0xFFFFFFFF),
     onSurface = Color(0xFF1C1B1F),
-    surfaceVariant = Color(0xFFF0EFF4),
+    surfaceVariant = Color(0xFFE8E7EF),
     onSurfaceVariant = Color(0xFF49454F),
     error = Color(0xFFB3261E),
     onError = Color.White,
-    tertiary = CineGold,
-    onTertiary = Color(0xFF422D00)
+    tertiary = Color(0xFF795900),
+    onTertiary = Color.White
 )
 
 @Composable
