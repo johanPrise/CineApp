@@ -21,7 +21,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,7 +45,7 @@ fun FavoritesScreen(
             text = "Mes favoris",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(vertical = 20.dp)
         )
 
@@ -56,15 +55,15 @@ fun FavoritesScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = "♥", fontSize = 48.sp, color = Color.Red)
+                    Text(text = "♥", fontSize = 48.sp, color = MaterialTheme.colorScheme.error)
                     Text(
                         text = "Aucun favori pour le moment",
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
                         text = "Ajoute des films à tes favoris pour les retrouver ici.",
-                        color = Color.LightGray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -117,7 +116,7 @@ private fun FavoriteMovieCard(
 
             Text(
                 text = movie.title,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 modifier = Modifier.padding(
@@ -129,13 +128,13 @@ private fun FavoriteMovieCard(
 
             Text(
                 text = "★ ${movie.voteAverage}/10",
-                color = Color(0xFFFFC107),
+                color = MaterialTheme.colorScheme.tertiary,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
             )
 
             Text(
                 text = movie.releaseDate?.take(4) ?: "Année inconnue",
-                color = Color.LightGray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp)
             )
 
@@ -145,7 +144,7 @@ private fun FavoriteMovieCard(
             ) {
                 Text(
                     text = "♥ Retirer",
-                    color = Color.Red
+                    color = MaterialTheme.colorScheme.error
                 )
             }
         }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,12 +33,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import fr.esgi.cineapp.model.Movie
 import fr.esgi.cineapp.ui.components.MoviePoster
 import fr.esgi.cineapp.ui.theme.CineAppTheme
-import fr.esgi.cineapp.ui.theme.CineBackground
 import fr.esgi.cineapp.ui.theme.CineGold
-import fr.esgi.cineapp.ui.theme.CinePrimary
-import fr.esgi.cineapp.ui.theme.CineSurface
-import fr.esgi.cineapp.ui.theme.CineTextPrimary
-import fr.esgi.cineapp.ui.theme.CineTextSecondary
 import fr.esgi.cineapp.viewmodel.HomeViewModel
 
 @Composable
@@ -58,7 +54,7 @@ fun HomeScreen(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .background(CineBackground),
+            .background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(vertical = 20.dp)
     ) {
         item {
@@ -72,13 +68,13 @@ fun HomeScreen(
                 Column {
                     Text(
                         text = "CINÉ",
-                        color = CinePrimary,
+                        color = MaterialTheme.colorScheme.primary,
                         fontSize = 27.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
                         text = "APP",
-                        color = CineTextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -86,7 +82,7 @@ fun HomeScreen(
 
                 Text(
                     text = "Bonjour, cinéphile !",
-                    color = CineTextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 14.sp
                 )
             }
@@ -95,7 +91,7 @@ fun HomeScreen(
 
             Text(
                 text = "Découvrez le cinéma",
-                color = CineTextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 23.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 20.dp)
@@ -105,7 +101,7 @@ fun HomeScreen(
 
             Text(
                 text = "Les films qui méritent votre attention.",
-                color = CineTextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
@@ -164,7 +160,7 @@ private fun MovieSection(
     Column {
         Text(
             text = title,
-            color = CineTextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 20.dp)
@@ -180,14 +176,14 @@ private fun MovieSection(
                         .height(220.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = CinePrimary)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
             }
 
             movies.loadState.refresh is LoadState.Error -> {
                 Text(
                     text = "Impossible de charger les films. Vérifiez votre connexion.",
-                    color = CineTextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 20.dp)
                 )
             }
@@ -195,7 +191,7 @@ private fun MovieSection(
             movies.itemCount == 0 -> {
                 Text(
                     text = "Aucun film disponible.",
-                    color = CineTextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 20.dp)
                 )
             }
@@ -228,7 +224,7 @@ private fun MovieSection(
                                 contentAlignment = Alignment.Center
                             ) {
                                 CircularProgressIndicator(
-                                    color = CinePrimary
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
@@ -249,7 +245,7 @@ private fun MovieCard(
         modifier = Modifier.width(145.dp),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
-            containerColor = CineSurface
+            containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
         Column {
@@ -265,7 +261,7 @@ private fun MovieCard(
             ) {
                 Text(
                     text = movie.title,
-                    color = CineTextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     maxLines = 2,
@@ -291,7 +287,7 @@ private fun EmptySection(title: String) {
     Column {
         Text(
             text = title,
-            color = CineTextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 20.dp)
@@ -301,7 +297,7 @@ private fun EmptySection(title: String) {
 
         Text(
             text = "Les films apparaîtront ici.",
-            color = CineTextSecondary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 20.dp)
         )
     }
