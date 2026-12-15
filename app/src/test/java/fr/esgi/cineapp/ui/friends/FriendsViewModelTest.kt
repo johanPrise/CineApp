@@ -5,6 +5,7 @@ import fr.esgi.cineapp.data.repository.AuthRepository
 import fr.esgi.cineapp.data.repository.FollowRepository
 import fr.esgi.cineapp.model.AppError
 import fr.esgi.cineapp.model.User
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -13,6 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -43,6 +45,7 @@ class FriendsViewModelTest {
     private class FakeFollowRepository : FollowRepository {
         var shouldFailSearch = false
         var shouldFailFollow = false
+        val unfollowGates = mutableMapOf<String, CompletableDeferred<Result<Unit>>>()
         val followingIdsFlow = MutableStateFlow<List<String>>(emptyList())
         val followerIdsFlow = MutableStateFlow<List<String>>(emptyList())
 
@@ -63,6 +66,13 @@ class FriendsViewModelTest {
         }
 
         override suspend fun unfollowUser(targetUserId: String): Result<Unit> {
+            unfollowGates[targetUserId]?.let { gate ->
+                val result = gate.await()
+                if (result.isSuccess) {
+                    followingIdsFlow.value -= targetUserId
+                }
+                return result
+            }
             if (shouldFailFollow) return Result.failure(AppError.NetworkError())
             followingIdsFlow.value -= targetUserId
             return Result.success(Unit)
@@ -200,5 +210,29 @@ class FriendsViewModelTest {
         assertEquals(false, state.isLoadingLists)
         assertTrue(state.followingUsers.isEmpty())
         assertTrue(state.followerUsers.isEmpty())
+    }
+
+    @Test
+    fun concurrentUnfollow_failureRestoresOnlyFailedUser() = runTest {
+        fakeFollow.followingIdsFlow.value = listOf("uid_alice", "uid_bob")
+        val viewModel = FriendsViewModel(fakeFollow, fakeAuth)
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+
+        val unfollowAliceGate = CompletableDeferred<Result<Unit>>()
+        fakeFollow.unfollowGates["uid_alice"] = unfollowAliceGate
+
+        viewModel.toggleFollow("uid_alice")
+        runCurrent()
+
+        viewModel.toggleFollow("uid_bob")
+        advanceUntilIdle()
+
+        unfollowAliceGate.complete(Result.failure(AppError.NetworkError()))
+        advanceUntilIdle()
+
+        assertEquals(setOf("uid_alice"), viewModel.uiState.value.followingIds)
+        assertEquals(listOf("uid_alice"), viewModel.uiState.value.followingUsers.map { it.id })
+        assertEquals(R.string.error_network, viewModel.uiState.value.actionErrorRes)
     }
 }
